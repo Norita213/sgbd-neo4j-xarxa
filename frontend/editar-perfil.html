@@ -6,7 +6,7 @@
 <title>Editar perfil · AFINIT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/afinit.css">
+<link rel="stylesheet" href="css/afinit.css?v=nav-3">
 <script src="js/theme.js"></script>
 <style>
   .chips-grid {
@@ -155,9 +155,10 @@
   </form>
 </div>
 
-<script src="js/afinit.js"></script>
+<script src="js/afinit.js?v=nav-3"></script>
 <script>
   const user = requireUser();
+  renderNav('perfil');
   const $ = (id) => document.getElementById(id);
   const DAYS_ORDER = ['Dl', 'Dm', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'];
   const selectedActivities = new Set();

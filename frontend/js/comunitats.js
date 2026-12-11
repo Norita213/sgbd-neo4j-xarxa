@@ -1,9 +1,7 @@
 renderNav('comunitats');
-document.getElementById('community-search-icon').innerHTML = icon('search', 18);
 
 const personId = getUser()?.id;
 const viewerQuery = personId ? `?${new URLSearchParams({ person_id: personId })}` : '';
-const search = document.getElementById('community-search');
 const status = document.getElementById('community-status');
 const sections = document.getElementById('community-sections');
 const yourCommunities = document.getElementById('your-communities');
@@ -71,10 +69,6 @@ function communityCard(community) {
   return `<li class="community-card">${cardBody}${joinButton}</li>`;
 }
 
-function searchText(value) {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
-
 function renderCards(container, entries, layout, emptyMessage) {
   container.innerHTML = entries.length
     ? `<ul class="community-list ${layout}" role="list">${entries.map(communityCard).join('')}</ul>`
@@ -82,15 +76,10 @@ function renderCards(container, entries, layout, emptyMessage) {
 }
 
 function renderCommunities() {
-  const query = searchText(search.value.trim());
-  const visible = communities.filter(community =>
-    searchText([community.name, community.activity, community.zone].join(' ')).includes(query)
-  );
-  const yourEmpty = query ? 'Cap de les teves comunitats coincideix amb la cerca.' : 'Encara no formes part de cap comunitat.';
-  renderCards(yourCommunities, visible.filter(community => community.is_member), 'community-grid',
-    personId ? yourEmpty : 'Inicia sessió per veure les teves comunitats.');
-  renderCards(discoverCommunities, visible.filter(community => !community.is_member), 'list',
-    query ? 'No hi ha comunitats que coincideixin amb la cerca.' : 'Ara mateix no hi ha comunitats per descobrir.');
+  renderCards(yourCommunities, communities.filter(community => community.is_member), 'community-grid',
+    personId ? 'Encara no formes part de cap comunitat.' : 'Inicia sessió per veure les teves comunitats.');
+  renderCards(discoverCommunities, communities.filter(community => !community.is_member), 'list',
+    'Ara mateix no hi ha comunitats per descobrir.');
 }
 
 function updateSummaries() {
@@ -169,7 +158,7 @@ async function joinCommunity(community, button) {
     if (restoreFocus && document.activeElement === document.body) {
       const attribute = community.is_member ? 'data-open-community' : 'data-join-community';
       const next = sections.querySelector(`[${attribute}="${CSS.escape(community.id)}"]`);
-      (next ?? search).focus();
+      next?.focus();
     }
   }
 
@@ -180,7 +169,6 @@ async function joinCommunity(community, button) {
   }
 }
 
-search.addEventListener('input', renderCommunities);
 sections.addEventListener('click', event => {
   const button = event.target.closest('button[data-join-community]');
   if (!button) return;

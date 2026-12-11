@@ -6,7 +6,7 @@
 <title>Quedada · AFINIT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/afinit.css">
+<link rel="stylesheet" href="css/afinit.css?v=nav-3">
 <script src="js/theme.js"></script>
 </head>
 <body>
@@ -27,12 +27,14 @@
       <h2 class="section-title desktop-only" style="margin: 0" id="about-title">Sobre la quedada</h2>
       <p class="description" id="description"></p>
 
-      <section id="connections-section" class="hidden" style="display: flex; flex-direction: column; gap: 10px">
-        <h2 class="section-title" style="margin: 0">Hi van les teves connexions</h2>
-        <div class="people" id="connections"></div>
-      </section>
-
-      <div class="avatar-stack hidden" id="others"></div>
+      <details id="attendees" class="attendee-details hidden">
+        <summary class="attendee-summary">
+          <span class="attendee-preview" id="attendee-preview" aria-hidden="true"></span>
+          <span id="attendee-count"></span>
+          <span class="attendee-chevron" aria-hidden="true">⌄</span>
+        </summary>
+        <ul class="people attendee-list" id="attendee-list" aria-label="Llista d’assistents"></ul>
+      </details>
     </div>
 
     <aside class="detail-aside">
@@ -42,11 +44,14 @@
   </main>
 </div>
 
-<script src="js/afinit.js"></script>
-<script>
+<script src="js/afinit.js?v=nav-3"></script>
+<script type="module">
+  import { publicProfileHref } from './js/targetes-connexio.js?v=nav-3';
+
   const user = requireUser();
-  const eventId = new URLSearchParams(location.search).get('id');
-  renderNav('quedades', { mobile: false });
+  const eventParams = new URLSearchParams(location.search);
+  const eventId = eventParams.get('id');
+  renderNav('quedades');
   document.getElementById('back').innerHTML = icon('back');
 
   const els = {
@@ -55,17 +60,45 @@
     organizer: document.getElementById('organizer'),
     info: document.getElementById('info'),
     description: document.getElementById('description'),
-    connSection: document.getElementById('connections-section'),
-    connections: document.getElementById('connections'),
-    others: document.getElementById('others'),
+    attendees: document.getElementById('attendees'),
+    attendeePreview: document.getElementById('attendee-preview'),
+    attendeeCount: document.getElementById('attendee-count'),
+    attendeeList: document.getElementById('attendee-list'),
     action: document.getElementById('action'),
     error: document.getElementById('error'),
   };
   let ev = null;
+  els.attendees.open = eventParams.get('assistents') === '1';
+  els.attendees.addEventListener('toggle', () => {
+    if (!eventId) return;
+    if (els.attendees.open) eventParams.set('assistents', '1');
+    else eventParams.delete('assistents');
+    history.replaceState(null, '', `quedada.html?${eventParams}`);
+  });
 
   function showError(message) {
     els.error.textContent = message;
     els.error.classList.remove('hidden');
+  }
+
+  function attendeeCard(person) {
+    const identity = `
+      <span class="avatar ${avatarClass(person.name)}" aria-hidden="true">${esc(initials(person.name))}</span>
+      <span>${person.id === user.id ? 'Tu' : esc(person.name)}</span>`;
+    if (!person.id) return `<span class="person-pill">${identity}</span>`;
+    const href = publicProfileHref(person.id, 'quedada', { event: eventId });
+    return `<a class="person-pill person-profile-link" href="${esc(href)}">${identity}</a>`;
+  }
+
+  function renderAttendees(attendees) {
+    const shown = attendees.slice(0, 3);
+    const extra = attendees.length - shown.length;
+    els.attendees.classList.toggle('hidden', !attendees.length);
+    els.attendeePreview.innerHTML = shown.map(person =>
+      `<span class="avatar ${avatarClass(person.name)}">${esc(initials(person.name))}</span>`
+    ).join('') + (extra ? `<span class="avatar attendee-extra">+${extra}</span>` : '');
+    els.attendeeCount.textContent = `${attendees.length} ${attendees.length === 1 ? 'assistent' : 'assistents'}`;
+    els.attendeeList.innerHTML = attendees.map(person => `<li>${attendeeCard(person)}</li>`).join('');
   }
 
   function render() {
@@ -89,24 +122,7 @@
     els.description.classList.toggle('hidden', !ev.description);
     document.getElementById('about-title').classList.toggle('hidden', !ev.description);
 
-    const others = ev.attendees.filter(a => a.id !== user.id);
-    const connections = others.filter(a => a.is_connection);
-    const rest = others.filter(a => !a.is_connection);
-
-    els.connSection.classList.toggle('hidden', connections.length === 0);
-    els.connections.innerHTML = connections.map(p =>
-      `<div class="person-pill"><div class="avatar ${avatarClass(p.name)}">${esc(initials(p.name))}</div>${esc(p.name)}</div>`
-    ).join('');
-
-    const shown = rest.slice(0, 3);
-    const extra = rest.length - shown.length;
-    els.others.classList.toggle('hidden', rest.length === 0);
-    els.others.innerHTML = `
-      <div class="stack">
-        ${shown.map(p => `<div class="avatar ${avatarClass(p.name)}" title="${esc(p.name)}">${esc(initials(p.name))}</div>`).join('')}
-        ${extra > 0 ? `<div class="avatar more">+${extra}</div>` : ''}
-      </div>
-      <span class="muted" style="font-size: 14px">${connections.length ? 'i més gent' : rest.length === 1 ? 'hi va' : 'hi van'}: ${esc(rest.map(p => p.name).join(', '))}</span>`;
+    renderAttendees(ev.attendees);
 
     const isOrganizer = ev.organizer && ev.organizer.id === user.id;
     const full = ev.capacity != null && ev.participants >= ev.capacity;

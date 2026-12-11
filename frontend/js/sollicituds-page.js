@@ -13,7 +13,7 @@ const noReceived = '<div class="empty">No tens sol·licituds rebudes pendents.</
 
 function requestCard(person, received) {
   return `<article class="event-card connection-card" data-request-id="${esc(person.id)}">
-    ${connectionIdentity(person)}
+    ${connectionIdentity(person, received ? undefined : 'sollicituds')}
     <div class="connection-buttons">
       ${received ? `
         <button class="btn btn-small btn-primary" type="button" data-request-action="accept">Acceptar</button>

@@ -70,6 +70,22 @@ def get_profile(person_id: str):
     return profile
 
 
+@router.get("/{person_id}/public-profile")
+def get_public_profile(person_id: str):
+    rows = run_query(
+        """MATCH (p:Person {id:$id})
+           OPTIONAL MATCH (p)-[:LIVES_IN]->(z:Zone)
+           OPTIONAL MATCH (p)-[:LIKES]->(a:Activity)
+           RETURN p.id AS id, p.name AS name, p.surname AS surname,
+                  p.username AS username, p.age AS age, z.name AS zone,
+                  collect(DISTINCT a.name) AS activities""",
+        id=person_id,
+    )
+    if not rows:
+        raise HTTPException(404, "Persona no trobada")
+    return rows[0]
+
+
 @router.put("/{person_id}")
 def update_profile(person_id: str, body: PersonUpdate):
     """'Editar perfil': nom, cognoms, nom d'usuari, correu, contrasenya, edat, zona i activitats."""

@@ -53,7 +53,7 @@ function requireUser() {
 
 // ---------- Tema fosc / clar (js/theme.js l'aplica en carregar) ----------
 function getTheme() {
-  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 }
 function setTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
@@ -138,6 +138,7 @@ function icon(name, size = 22, strokeWidth = 2) {
 // Cada membre de l'equip canvia el seu 'href' quan tingui la pantalla feta.
 const NAV_ITEMS = [
   { key: 'afins', label: 'Afins', icon: 'users', href: 'afins.html' },
+  { key: 'cerca', label: 'Cerca', icon: 'search', href: 'cerca.html' },
   { key: 'quedades', label: 'Quedades', icon: 'flag', href: 'quedades.html' },
   { key: 'calendari', label: 'Calendari', icon: 'calendar', href: 'calendari.html' },
   { key: 'comunitats', label: 'Comunitats', icon: 'share', href: 'comunitats.html' },
@@ -156,20 +157,18 @@ function brandMark(size = 30) {
 }
 
 // Navegació: barra inferior al mòbil i capçalera superior a l'ordinador.
-// `mobile: false` -> només la capçalera (pantalles com el detall o el formulari,
-// que al mòbil no porten barra inferior).
-function renderNav(active, { mobile = true } = {}) {
+function renderNav(active) {
   const links = NAV_ITEMS.map(item =>
     `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ''}>${icon(item.icon)}${item.label}</a>`
   ).join('');
 
-  if (mobile) {
-    const nav = document.createElement('nav');
-    nav.className = 'bottom-nav';
-    nav.setAttribute('aria-label', 'Navegació principal');
-    nav.innerHTML = links;
-    document.querySelector('.app').appendChild(nav);
-  }
+  const nav = document.createElement('nav');
+  nav.className = 'bottom-nav';
+  nav.setAttribute('aria-label', 'Navegació principal');
+  nav.innerHTML = links;
+  const app = document.querySelector('.app');
+  app.classList.add('with-bottom-nav');
+  app.appendChild(nav);
 
   const user = getUser();
   const header = document.createElement('header');

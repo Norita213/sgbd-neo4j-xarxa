@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil · AFINIT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/afinit.css?v=nav-3">
+<script src="js/theme.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <a class="icon-btn" id="back" href="afins.html" aria-label="Torna a la llista"></a>
+        <h1 class="title title-lg">Perfil</h1>
+      </div>
+    </div>
+    <div id="status" class="muted" role="status">Carregant el perfil…</div>
+    <div id="error" class="error hidden" role="alert"></div>
+    <div id="public-profile" class="layout profile-layout hidden">
+      <div class="layout-main">
+        <section class="profile-card" aria-labelledby="public-name">
+          <div class="avatar profile-avatar" id="avatar" aria-hidden="true"></div>
+          <div class="event-body public-profile-info">
+            <h2 class="profile-name" id="public-name"></h2>
+            <span id="username"></span>
+            <span class="muted" id="meta"></span>
+          </div>
+        </section>
+      </div>
+      <div class="layout-aside">
+        <section class="panel-plain connection-panel" aria-labelledby="interests-heading">
+          <h2 class="section-title" id="interests-heading">Interessos</h2>
+          <div class="event-tags" id="activities"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="js/afinit.js?v=nav-3"></script>
+<script src="js/perfil-public.js?v=nav-3"></script>
+</body>
+</html>

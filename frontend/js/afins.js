@@ -1,3 +1,6 @@
+import { publicProfileHref } from './targetes-connexio.js';
+import { groupWeeklySlots, weeklyScheduleList } from './horari.js';
+
 const user = requireUser();
 renderNav('afins');
 
@@ -6,71 +9,35 @@ const list = document.getElementById('recommendations');
 const retry = document.getElementById('retry');
 const requestCount = document.getElementById('request-count');
 const personPath = `/persons/${encodeURIComponent(user.id)}`;
-const weekdays = [...DOW_SHORT.slice(1), DOW_SHORT[0]];
-const weekdayList = new Intl.ListFormat('ca', { type: 'conjunction' });
 const connectionStates = new Map();
 let selectedActivity = '';
 let latestRequest = 0;
 let latestCountRequest = 0;
-
-// Agrupem les hores consecutives i els dies que comparteixen les mateixes franges.
-function formatSharedSlots(slots) {
-  const hoursByDay = new Map();
-  for (const { day, hour } of slots) {
-    if (!hoursByDay.has(day)) hoursByDay.set(day, []);
-    hoursByDay.get(day).push(hour);
-  }
-  const formatHour = hour => String(hour).padStart(2, '0') + ':00';
-  const groups = new Map();
-  for (const day of weekdays) {
-    const hours = [...new Set(hoursByDay.get(day) || [])].sort((a, b) => a - b);
-    if (!hours.length) continue;
-    const ranges = [];
-    for (let i = 0; i < hours.length; i++) {
-      const start = hours[i];
-      let end = start + 1;
-      while (i + 1 < hours.length && hours[i + 1] === end) { end++; i++; }
-      ranges.push(`${formatHour(start)}–${formatHour(end)}`);
-    }
-    const key = ranges.join(', ');
-    if (!groups.has(key)) groups.set(key, { days: [], ranges });
-    groups.get(key).days.push(DOW_LONG[DOW_SHORT.indexOf(day)].toLocaleLowerCase('ca'));
-  }
-  return [...groups.values()];
-}
 
 function slotsBlock(groups) {
   if (!groups.length) return '';
   return `
     <div class="slot-list">
       <span class="slot-label">${icon('clock', 14)}Hores lliures en comú</span>
-      <ul class="slot-groups" role="list">
-        ${groups.map(({ days, ranges }) => {
-          const label = weekdayList.format(days);
-          return `
-            <li class="slot-group">
-              <span class="slot-days">${esc(label[0].toLocaleUpperCase('ca') + label.slice(1))}</span>
-              <div class="slot-hours">
-                ${ranges.map(range => `<span class="slot-hour">${esc(range)}</span>`).join('')}
-              </div>
-            </li>`;
-        }).join('')}
-      </ul>
+      ${weeklyScheduleList(groups)}
     </div>`;
 }
 
 function personCard(person) {
   const name = person.age == null ? person.name : `${person.name}, ${person.age}`;
+  const heading = person.id
+    ? `<a class="person-profile-link" href="${esc(publicProfileHref(person.id, 'afins'))}">${esc(name)}</a>`
+    : esc(name);
   const activities = person.activities.map(activity => `<span class="chip">${esc(activity)}</span>`).join('');
-  const sharedSlots = formatSharedSlots(person.shared_slots);
+  const sharedSlots = groupWeeklySlots(person.shared_slots);
   const status = person.connected ? 'connected' : person.connection_request;
   return `
     <article class="event-card person-card">
       <span class="avatar ${avatarClass(person.name)}" aria-hidden="true">${esc(initials(person.name))}</span>
       <div class="event-body">
-        <h2 class="event-title" style="margin: 0; overflow-wrap: anywhere">${esc(name)}</h2>
+        <h2 class="event-title" style="margin: 0; overflow-wrap: anywhere">${heading}</h2>
         <div class="event-meta">${esc(person.zone)}${person.nearby_zone ? ' · Zona propera' : ''}</div>
-        <div class="event-tags">
+        <div class="event-tags person-interests">
           ${activities}
         </div>
         ${slotsBlock(sharedSlots)}
