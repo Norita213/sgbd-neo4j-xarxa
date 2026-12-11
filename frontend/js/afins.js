@@ -4,11 +4,14 @@ renderNav('afins');
 const filters = document.getElementById('activity-filters');
 const list = document.getElementById('recommendations');
 const retry = document.getElementById('retry');
+const requestCount = document.getElementById('request-count');
+const personPath = `/persons/${encodeURIComponent(user.id)}`;
 const weekdays = [...DOW_SHORT.slice(1), DOW_SHORT[0]];
 const weekdayList = new Intl.ListFormat('ca', { type: 'conjunction' });
 const connectionStates = new Map();
 let selectedActivity = '';
 let latestRequest = 0;
+let latestCountRequest = 0;
 
 // Agrupem les hores consecutives i els dies que comparteixen les mateixes franges.
 function formatSharedSlots(slots) {
@@ -60,6 +63,7 @@ function personCard(person) {
   const name = person.age == null ? person.name : `${person.name}, ${person.age}`;
   const activities = person.activities.map(activity => `<span class="chip">${esc(activity)}</span>`).join('');
   const sharedSlots = formatSharedSlots(person.shared_slots);
+  const status = person.connected ? 'connected' : person.connection_request;
   return `
     <article class="event-card person-card">
       <span class="avatar ${avatarClass(person.name)}" aria-hidden="true">${esc(initials(person.name))}</span>
@@ -72,19 +76,27 @@ function personCard(person) {
         ${slotsBlock(sharedSlots)}
         ${person.id ? `
           <div class="event-tags" data-connection-id="${esc(person.id)}" data-name="${esc(person.name)}">
-            ${connectionAction(person.id, person.name, person.connected)}
+            ${connectionAction(person.id, person.name, status)}
           </div>` : ''}
       </div>
     </article>`;
 }
 
-function connectionAction(id, name, connected = false) {
+function connectionAction(id, name, initialStatus = null) {
   const state = connectionStates.get(id);
-  if (connected || state === 'connected') return '<span class="chip">Connectats</span>';
-  const busy = state === 'pending';
-  return `<button class="btn btn-small btn-secondary" type="button" data-connect
-    aria-label="${busy ? 'Connectant amb' : 'Connectar amb'} ${esc(name)}"${busy ? ' disabled' : ''}>
-    ${busy ? 'Connectant…' : 'Connectar'}
+  const status = state ? state.status : initialStatus;
+  if (status === 'sent') return '<span class="chip">Sol·licitud enviada</span>';
+  if (status === 'received') {
+    return '<a class="btn btn-small btn-secondary" href="sollicituds.html">Sol·licitud rebuda</a>';
+  }
+  const isConnected = status === 'connected';
+  const pending = state?.pending;
+  const label = isConnected ? 'Desconnectar' : 'Connectar';
+  const pendingLabel = isConnected ? 'Desconnectant…' : 'Connectant…';
+  return `${isConnected ? '<span class="chip">Connectats</span>' : ''}
+    <button class="btn btn-small btn-secondary" type="button" data-connection-action="${isConnected ? 'disconnect' : 'connect'}"
+    aria-label="${label} ${esc(name)}"${pending ? ' disabled' : ''}>
+    ${pending ? pendingLabel : label}
   </button>`;
 }
 
@@ -123,13 +135,18 @@ function renderFilters(people) {
 
 async function loadRecommendations() {
   const request = ++latestRequest;
+  const statesAtRequest = new Map(connectionStates);
   const query = new URLSearchParams({ include_connected: 'true' });
   if (selectedActivity) query.set('activity', selectedActivity);
   retry.hidden = true;
   list.innerHTML = '<div class="empty">Carregant…</div>';
   try {
-    const people = await api(`/persons/${encodeURIComponent(user.id)}/recommendations?${query}`);
+    const people = await api(`${personPath}/recommendations?${query}`);
     if (request !== latestRequest) return;
+    // Keep changes that are pending or completed while this list was loading.
+    for (const [id, state] of statesAtRequest) {
+      if (!state.pending && connectionStates.get(id) === state) connectionStates.delete(id);
+    }
     if (!selectedActivity) renderFilters(people);
     list.innerHTML = people.length
       ? people.map(personCard).join('')
@@ -141,6 +158,18 @@ async function loadRecommendations() {
   }
 }
 
+async function loadRequestCount() {
+  const request = ++latestCountRequest;
+  try {
+    const { received } = await api(`${personPath}/connection-requests`);
+    if (request !== latestCountRequest) return;
+    requestCount.textContent = received.length;
+    requestCount.hidden = received.length === 0;
+  } catch {
+    if (request === latestCountRequest) requestCount.hidden = true;
+  }
+}
+
 filters.addEventListener('click', event => {
   const button = event.target.closest('button[data-activity]');
   if (!button || button.dataset.activity === selectedActivity) return;
@@ -149,22 +178,34 @@ filters.addEventListener('click', event => {
   loadRecommendations();
 });
 list.addEventListener('click', async event => {
-  const button = event.target.closest('button[data-connect]');
+  const button = event.target.closest('button[data-connection-action]');
   if (!button) return;
   const { connectionId: id } = button.closest('[data-connection-id]').dataset;
-  if (connectionStates.has(id)) return;
+  if (connectionStates.get(id)?.pending) return;
 
-  connectionStates.set(id, 'pending');
+  const disconnect = button.dataset.connectionAction === 'disconnect';
+  const previousStatus = disconnect ? 'connected' : null;
+  connectionStates.set(id, { status: previousStatus, pending: true });
   updateConnectionActions(id);
   try {
-    await api(`/persons/${encodeURIComponent(user.id)}/connections/${encodeURIComponent(id)}`, { method: 'POST' });
-    connectionStates.set(id, 'connected');
+    const result = await api(`${personPath}/connections/${encodeURIComponent(id)}`, {
+      method: disconnect ? 'DELETE' : 'POST',
+    });
+    connectionStates.set(id, { status: disconnect ? null : result.status });
+    if (result.status === 'received') loadRequestCount();
   } catch (err) {
-    connectionStates.delete(id);
+    connectionStates.set(id, { status: previousStatus });
     toast(err.message);
   } finally {
     updateConnectionActions(id);
   }
 });
 retry.addEventListener('click', loadRecommendations);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    loadRecommendations();
+    loadRequestCount();
+  }
+});
 loadRecommendations();
+loadRequestCount();

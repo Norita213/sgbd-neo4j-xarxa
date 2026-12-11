@@ -23,6 +23,8 @@ MATCH (p)-[:AVAILABLE_AT]->(s:Slot)<-[:AVAILABLE_AT]-(o)
 WITH p, o, zo, zp, collect(DISTINCT a.name) AS activities, collect(DISTINCT s) AS slots
 RETURN o.id AS id, o.name AS name, o.age AS age, zo.name AS zone,
        zo <> zp AS nearby_zone, EXISTS { (p)-[:CONNECTED_WITH]-(o) } AS connected, activities,
+       CASE WHEN EXISTS { (o)-[:CONNECTION_REQUEST]->(p) } THEN 'received'
+            WHEN EXISTS { (p)-[:CONNECTION_REQUEST]->(o) } THEN 'sent' END AS connection_request,
        [x IN slots | x {.day, .hour}] AS shared_slots,
        size(slots) AS shared_hours
 ORDER BY size(activities) DESC, shared_hours DESC, nearby_zone, name, id

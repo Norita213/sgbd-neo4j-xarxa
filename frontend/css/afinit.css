@@ -516,6 +516,21 @@ a.community-card-content:focus-visible {
   white-space: nowrap;
 }
 
+/* ---------- Sol·licituds i connexions ---------- */
+.connections-heading { flex-wrap: wrap; }
+#request-count[hidden] { display: none; }
+.connection-inbox { display: grid; gap: 18px; }
+.connection-panel, .connection-list {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.connection-panel > .section-title { margin: 0; }
+.connection-card { flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.connection-identity { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.connection-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (min-width: 1000px) {
+  .connection-inbox { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
 /* =====================================================================
    DISTRIBUCIÓ: mòbil vs ordinador
    ---------------------------------------------------------------------

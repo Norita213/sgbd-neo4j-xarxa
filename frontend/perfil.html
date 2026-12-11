@@ -35,6 +35,11 @@
       <div class="stat"><span class="num" id="communities">–</span><span>Comunitats</span></div>
     </div>
 
+    <section class="panel-plain connection-panel" aria-labelledby="profile-connections-heading">
+      <h2 class="section-title" id="profile-connections-heading">Les meves connexions</h2>
+      <div class="connection-list" id="profile-connections" aria-live="polite">Carregant…</div>
+    </section>
+
     </div>
 
     <div class="layout-aside">
@@ -50,7 +55,9 @@
 </div>
 
 <script src="js/afinit.js"></script>
-<script>
+<script type="module">
+  import { connectionIdentity } from './js/targetes-connexio.js';
+
   const user = requireUser();
   renderNav('perfil');
   const $ = (id) => document.getElementById(id);
@@ -70,6 +77,18 @@
 
   $('logout').innerHTML = `${icon('logout', 20)}Tancar la sessió`;
   $('logout').addEventListener('click', logout);
+
+  (async () => {
+    const list = $('profile-connections');
+    try {
+      const connections = await api(`/persons/${encodeURIComponent(user.id)}/connections`);
+      list.innerHTML = connections.length
+        ? connections.map(person => `<article class="event-card">${connectionIdentity(person)}</article>`).join('')
+        : '<div class="empty">Encara no tens cap connexió.</div>';
+    } catch (err) {
+      list.innerHTML = `<div class="error">${esc(err.message)}</div>`;
+    }
+  })();
 
   (async () => {
     try {
