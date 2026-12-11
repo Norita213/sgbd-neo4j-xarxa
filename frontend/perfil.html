@@ -6,7 +6,7 @@
 <title>Perfil · AFINIT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/afinit.css">
+<link rel="stylesheet" href="css/afinit.css?v=nav-3">
 <script src="js/theme.js"></script>
 </head>
 <body>
@@ -39,6 +39,11 @@
       <div class="stat"><span class="num" id="communities">–</span><span>Comunitats</span></div>
     </div>
 
+    <section class="panel-plain connection-panel" aria-labelledby="profile-connections-heading">
+      <h2 class="section-title" id="profile-connections-heading">Les meves connexions</h2>
+      <div class="connection-list" id="profile-connections" aria-live="polite">Carregant…</div>
+    </section>
+
     </div>
 
     <div class="layout-aside">
@@ -47,9 +52,14 @@
       <div class="event-tags" id="activities"></div>
     </section>
 
-    <section style="display: flex; flex-direction: column; gap: 10px">
-      <h2 class="section-title" style="margin: 0">Disponibilitat</h2>
-      <div class="event-tags" id="availability"></div>
+    <section class="panel-plain connection-panel" id="horari" aria-labelledby="horari-heading">
+      <h2 class="section-title" id="horari-heading">Horari setmanal</h2>
+      <p class="muted schedule-explanation">Les hores lliures que has indicat per trobar persones i quedades que encaixin amb el teu horari.</p>
+      <p class="muted schedule-explanation" id="availability-empty" hidden>Encara no has indicat cap franja disponible.</p>
+      <details class="weekly-availability" id="availability-details" hidden>
+        <summary id="availability-summary">Mostra les hores lliures</summary>
+        <div id="availability"></div>
+      </details>
     </section>
 
     <button class="btn btn-secondary btn-block" type="button" id="logout" style="margin-top: auto"></button>
@@ -58,12 +68,14 @@
   </main>
 </div>
 
-<script src="js/afinit.js"></script>
-<script>
+<script src="js/afinit.js?v=nav-3"></script>
+<script type="module">
+  import { connectionIdentity } from './js/targetes-connexio.js';
+  import { groupWeeklySlots, weeklyScheduleList } from './js/horari.js';
+
   const user = requireUser();
   renderNav('perfil');
   const $ = (id) => document.getElementById(id);
-  const DAYS_ORDER = ['Dl', 'Dm', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'];
 
   function paintThemeButton() {
     const dark = getTheme() === 'dark';
@@ -80,25 +92,17 @@
   $('logout').innerHTML = `${icon('logout', 20)}Tancar la sessió`;
   $('logout').addEventListener('click', logout);
 
-  function formatAvailableSlots(slots) {
-    if (!slots || !slots.length) return [];
-    const byDay = {};
-    for (const s of slots) (byDay[s.day] ||= []).push(s.hour);
-    const pills = [];
-    for (const day of DAYS_ORDER) {
-      const hours = (byDay[day] || []).sort((a, b) => a - b);
-      for (let i = 0; i < hours.length; i++) {
-        const start = hours[i];
-        let end = start + 1;
-        while (i + 1 < hours.length && hours[i + 1] === end) {
-          end++;
-          i++;
-        }
-        pills.push(`${day} · ${String(start).padStart(2, '0')}–${String(end).padStart(2, '0')}h`);
-      }
+  (async () => {
+    const list = $('profile-connections');
+    try {
+      const connections = await api(`/persons/${encodeURIComponent(user.id)}/connections`);
+      list.innerHTML = connections.length
+        ? connections.map(person => `<article class="event-card">${connectionIdentity(person, 'perfil')}</article>`).join('')
+        : '<div class="empty">Encara no tens cap connexió.</div>';
+    } catch (err) {
+      list.innerHTML = `<div class="error">${esc(err.message)}</div>`;
     }
-    return pills;
-  }
+  })();
 
   (async () => {
     try {
@@ -117,10 +121,14 @@
         ? p.activities.map(a => `<span class="chip">${esc(a)}</span>`).join('')
         : '<span class="muted">Encara no has triat cap activitat.</span>';
 
-      const availPills = formatAvailableSlots(p.available_slots);
-      $('availability').innerHTML = availPills.length
-        ? availPills.map(label => `<span class="chip" style="display: inline-flex; align-items: center; gap: 5px">${icon('clock', 13)}${esc(label)}</span>`).join('')
-        : '<span class="muted">Encara no has indicat cap franja disponible.</span>';
+      const groups = groupWeeklySlots(p.available_slots || []);
+      const days = groups.reduce((count, group) => count + group.days.length, 0);
+      $('availability-empty').hidden = days > 0;
+      $('availability-details').hidden = days === 0;
+      if (days) {
+        $('availability-summary').textContent = `Mostra l’horari · ${days} ${days === 1 ? 'dia' : 'dies'}`;
+        $('availability').innerHTML = weeklyScheduleList(groups);
+      }
     } catch (err) {
       $('error').textContent = err.message;
       $('error').classList.remove('hidden');

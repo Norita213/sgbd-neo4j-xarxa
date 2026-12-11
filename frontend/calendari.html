@@ -6,7 +6,7 @@
 <title>Calendari · AFINIT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/afinit.css">
+<link rel="stylesheet" href="css/afinit.css?v=nav-3">
 <script src="js/theme.js"></script>
 </head>
 <body>
@@ -33,17 +33,17 @@
     </div>
     </div>
 
-    <section class="layout-aside panel" style="display: flex; flex-direction: column; gap: 10px">
+    <section class="layout-aside panel calendar-day-agenda" aria-labelledby="day-title">
+      <p class="agenda-label">Les teves inscripcions</p>
       <h2 class="section-title" style="margin: 0" id="day-title"></h2>
-      <div class="list" id="agenda"></div>
-      <div class="blocks" id="blocks"></div>
+      <div class="list" id="agenda" aria-live="polite"></div>
     </section>
     </div>
     <div id="error" class="error hidden" role="alert"></div>
   </main>
 </div>
 
-<script src="js/afinit.js"></script>
+<script src="js/afinit.js?v=nav-3"></script>
 <script>
   const user = requireUser();
   renderNav('calendari');
@@ -60,52 +60,34 @@
   let month = now.getMonth();          // 0..11
   let selected = todayIso;
   let eventsByDate = {};
-  let unavailable = null;              // { 'Dl': [8, 13], ... } o null si no ha indicat disponibilitat
+  let latestMonth = 0;
+  let loading = false;
 
   function toIso(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
   function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
-  // Hores (8..21) en què NO pot quedar, a partir de les seves AVAILABLE_AT
-  async function loadAvailability() {
-    try {
-      const profile = await api(`/persons/${encodeURIComponent(user.id)}`);
-      const slots = profile.available_slots || [];
-      if (!slots.length) return;      // sense disponibilitat indicada: no marquem res
-      const free = new Set(slots.map(s => `${s.day}-${s.hour}`));
-      unavailable = {};
-      for (const day of HEAD) {
-        unavailable[day] = [];
-        for (let h = 8; h <= 21; h++) if (!free.has(`${day}-${h}`)) unavailable[day].push(h);
-      }
-    } catch { /* el calendari funciona igualment */ }
-  }
-  // [8, 13, 14] -> ['08–09h', '13–15h']
-  function ranges(hours) {
-    const out = [];
-    for (let i = 0; i < hours.length; i++) {
-      const start = hours[i];
-      let end = start + 1;
-      while (i + 1 < hours.length && hours[i + 1] === end) { end++; i++; }
-      out.push(`${String(start).padStart(2, '0')}–${String(end).padStart(2, '0')}h`);
-    }
-    return out;
-  }
-
   async function loadMonth() {
+    const request = ++latestMonth;
+    loading = true;
+    eventsByDate = {};
     const key = `${year}-${String(month + 1).padStart(2, '0')}`;
     $('month').textContent = `${capitalize(MONTH_LONG[month])} ${year}`;
     $('error').classList.add('hidden');
+    renderGrid();
+    renderDay();
     try {
       const events = await api(`/persons/${encodeURIComponent(user.id)}/events/attending?month=${key}`);
-      eventsByDate = {};
+      if (request !== latestMonth) return;
       for (const ev of events) (eventsByDate[ev.date] ||= []).push(ev);
     } catch (err) {
-      eventsByDate = {};
+      if (request !== latestMonth) return;
+      eventsByDate = null;
       $('error').textContent = err.message;
       $('error').classList.remove('hidden');
     }
+    loading = false;
     renderGrid();
     renderDay();
   }
@@ -118,7 +100,7 @@
     for (let i = 0; i < offset; i++) cells.push('<span></span>');
     for (let d = 1; d <= days; d++) {
       const iso = toIso(new Date(year, month, d));
-      const evs = eventsByDate[iso] || [];
+      const evs = eventsByDate?.[iso] || [];
       const classes = ['cal-day'];
       if (evs.length) classes.push('has-events');
       if (iso < todayIso) classes.push('past');
@@ -131,6 +113,10 @@
 
   function renderDay() {
     $('day-title').textContent = longDate(selected);
+    if (loading || !eventsByDate) {
+      $('agenda').textContent = loading ? 'Carregant les quedades…' : '';
+      return;
+    }
     const evs = eventsByDate[selected] || [];
     const past = selected < todayIso;
     $('agenda').innerHTML = evs.length
@@ -142,12 +128,7 @@
               <span>${esc(ev.start_time || '')}${ev.end_time ? ' – ' + esc(ev.end_time) : ''} · ${esc(ev.place || ev.zone)}</span>
             </div>
           </a>`).join('')
-      : '<span class="muted" style="font-size: 14px">No tens cap quedada aquest dia.</span>';
-
-    const dayCode = DOW_SHORT[parseDate(selected).getDay()];
-    const blocks = unavailable ? ranges(unavailable[dayCode] || []) : [];
-    const cross = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
-    $('blocks').innerHTML = blocks.map(b => `<span class="block-chip">${cross}No disponible ${b}</span>`).join('');
+      : '<p class="muted calendar-empty">No t’has apuntat a cap quedada per a aquest dia.</p>';
   }
 
   $('grid').addEventListener('click', (e) => {
@@ -168,7 +149,7 @@
   $('prev').addEventListener('click', () => changeMonth(-1));
   $('next').addEventListener('click', () => changeMonth(1));
 
-  loadAvailability().then(loadMonth);
+  loadMonth();
 </script>
 </body>
 </html>

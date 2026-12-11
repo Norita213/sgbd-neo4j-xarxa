@@ -6,21 +6,24 @@
 <title>Persones afins · AFINIT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/afinit.css">
+<link rel="stylesheet" href="css/afinit.css?v=nav-3">
 <script src="js/theme.js"></script>
 </head>
 <body>
 <div class="app">
   <main class="screen">
-    <div class="page-heading">
+    <div class="topbar">
       <h1 class="title title-lg">Persones afins</h1>
+      <a class="btn btn-secondary btn-small" href="sollicituds.html">
+        Sol·licituds <span class="chip" id="request-count" hidden></span>
+      </a>
     </div>
     <div id="activity-filters" class="people" role="group" aria-label="Filtra per activitat" hidden></div>
     <div id="recommendations" class="list" aria-live="polite"></div>
     <button id="retry" class="btn btn-secondary" type="button" hidden>Torna-ho a provar</button>
   </main>
 </div>
-<script src="js/afinit.js"></script>
-<script src="js/afins.js"></script>
+<script src="js/afinit.js?v=nav-3"></script>
+<script type="module" src="js/afins.js"></script>
 </body>
 </html>

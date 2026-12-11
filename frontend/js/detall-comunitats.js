@@ -1,5 +1,9 @@
-const communityId = new URLSearchParams(location.search).get('id');
+import { publicProfileHref } from './targetes-connexio.js?v=nav-2';
+
+const pageParams = new URLSearchParams(location.search);
+const communityId = pageParams.get('id');
 const personId = getUser()?.id;
+renderNav('comunitats');
 const viewer = personId ? `?${new URLSearchParams({ person_id: personId })}` : '';
 const communityUrl = `/communities/${encodeURIComponent(communityId)}`;
 const elements = {
@@ -61,6 +65,9 @@ function selectView(selected) {
     view.tab.tabIndex = active ? 0 : -1;
     view.panel.classList.toggle('hidden', !active);
   }
+  if (selected === views[1]) pageParams.set('tab', 'members');
+  else pageParams.delete('tab');
+  history.replaceState(null, '', `${location.pathname}?${pageParams}`);
 }
 
 for (const view of views) {
@@ -102,6 +109,20 @@ function communityEventCard(event) {
     : `<div class="event-card">${content}</div>`;
 }
 
+function memberRow(member) {
+  const name = esc(member.name);
+  const href = member.id
+    ? publicProfileHref(member.id, 'comunitat', { community: communityId })
+    : '';
+  return `<li class="info-row">
+    <span class="avatar ${avatarClass(member.name)}" aria-hidden="true">${esc(initials(member.name))}</span>
+    <div>
+      ${href ? `<a class="main person-profile-link" href="${esc(href)}">${name}</a>` : `<span class="main">${name}</span>`}
+      ${member.zone ? `<span class="sub">${esc(member.zone)}</span>` : ''}
+    </div>
+  </li>`;
+}
+
 async function loadEvents() {
   panelMessage(elements.eventsPanel, 'S’estan carregant les quedades…');
   try {
@@ -128,14 +149,7 @@ async function loadMembers() {
     }
     elements.membersPanel.innerHTML = `
       <ul class="community-list info-box" role="list">
-        ${members.map(member => `
-          <li class="info-row">
-            <span class="avatar ${avatarClass(member.name)}" aria-hidden="true">${esc(initials(member.name))}</span>
-            <div>
-              <span class="main">${esc(member.name)}</span>
-              ${member.zone ? `<span class="sub">${esc(member.zone)}</span>` : ''}
-            </div>
-          </li>`).join('')}
+        ${members.map(memberRow).join('')}
       </ul>`;
   } catch (err) {
     if (request === membersRequest) panelMessage(elements.membersPanel, err.message, 'error');
@@ -174,7 +188,7 @@ async function loadCommunity() {
     elements.create.href = `nova-quedada.html?${new URLSearchParams({ community_id: community.id })}`;
     renderCommunity();
     elements.tabs.classList.remove('hidden');
-    selectView(views[0]);
+    selectView(views[pageParams.get('tab') === 'members' ? 1 : 0]);
     loadEvents();
     loadMembers();
   } catch (err) {

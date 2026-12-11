@@ -70,6 +70,22 @@ def get_profile(person_id: str):
     return profile
 
 
+@router.get("/{person_id}/public-profile")
+def get_public_profile(person_id: str):
+    rows = run_query(
+        """MATCH (p:Person {id:$id})
+           OPTIONAL MATCH (p)-[:LIVES_IN]->(z:Zone)
+           OPTIONAL MATCH (p)-[:LIKES]->(a:Activity)
+           RETURN p.id AS id, p.name AS name, p.surname AS surname,
+                  p.username AS username, p.age AS age, z.name AS zone,
+                  collect(DISTINCT a.name) AS activities""",
+        id=person_id,
+    )
+    if not rows:
+        raise HTTPException(404, "Persona no trobada")
+    return rows[0]
+
+
 @router.put("/{person_id}")
 def update_profile(person_id: str, body: PersonUpdate):
     """'Editar perfil': nom, cognoms, nom d'usuari, correu, contrasenya, edat, zona i activitats."""
@@ -172,28 +188,45 @@ def set_availability(person_id: str, body: AvailabilityIn):
     return {"hourly_slots": rows[0]["slots"] if rows else 0}
 
 
-# ---------- Connexions (CONNECTED_WITH, immediates) ----------
+# ---------- Connexions i sol·licituds ----------
+# Totes les mutacions d'una parella bloquegen el mateix node fins a finalitzar
+# la transacció, també quan els dos usuaris actuen en direccions oposades.
+LOCK_CONNECTION_PAIR = """
+MATCH (a:Person {id:$a}), (b:Person {id:$b})
+WITH a, b, CASE WHEN a.id < b.id THEN a ELSE b END AS lock
+SET lock._connectionLock = true
+REMOVE lock._connectionLock
+WITH a, b
+"""
+
+
 @router.get("/{person_id}/connections")
 def list_connections(person_id: str):
     require_person(person_id)
     return run_query(
         """MATCH (:Person {id:$id})-[:CONNECTED_WITH]-(c:Person)
            OPTIONAL MATCH (c)-[:LIVES_IN]->(z:Zone)
-           RETURN c.id AS id, c.name AS name, c.age AS age, z.name AS zone
+           RETURN DISTINCT c.id AS id, c.name AS name, c.age AS age, z.name AS zone
            ORDER BY name""",
         id=person_id,
     )
 
 
 @router.post("/{person_id}/connections/{other_id}", status_code=201)
-def connect(person_id: str, other_id: str):
-    """Botó 'Connectar'."""
+def request_connection(person_id: str, other_id: str):
+    """Envia una sol·licitud o retorna l'estat de la relació existent."""
     if person_id == other_id:
         raise HTTPException(400, "No et pots connectar amb tu mateix")
     rows = run_query(
-        """MATCH (a:Person {id:$a}), (b:Person {id:$b})
-           MERGE (a)-[:CONNECTED_WITH]-(b)
-           RETURN b.id AS id, b.name AS name""",
+        LOCK_CONNECTION_PAIR
+        + """WITH a, b, EXISTS { (a)-[:CONNECTED_WITH]-(b) } AS connected,
+                       EXISTS { (b)-[:CONNECTION_REQUEST]->(a) } AS received
+             FOREACH (_ IN CASE WHEN connected OR received THEN [] ELSE [1] END |
+               MERGE (a)-[r:CONNECTION_REQUEST]->(b)
+               ON CREATE SET r.createdAt = datetime()
+             )
+             RETURN CASE WHEN connected THEN 'connected' WHEN received THEN 'received'
+                         ELSE 'sent' END AS status""",
         a=person_id, b=other_id,
     )
     if not rows:
@@ -201,10 +234,56 @@ def connect(person_id: str, other_id: str):
     return rows[0]
 
 
+@router.get("/{person_id}/connection-requests")
+def list_connection_requests(person_id: str):
+    require_person(person_id)
+    requests = run_query(
+        """MATCH (p:Person {id:$id})-[r:CONNECTION_REQUEST]-(other:Person)
+           WHERE NOT (p)-[:CONNECTED_WITH]-(other)
+           OPTIONAL MATCH (other)-[:LIVES_IN]->(z:Zone)
+           RETURN DISTINCT other.id AS id, other.name AS name, z.name AS zone,
+                  endNode(r) = p AS received, toString(r.createdAt) AS created_at
+           ORDER BY created_at DESC, name""",
+        id=person_id,
+    )
+    result = {"received": [], "sent": []}
+    for request in requests:
+        direction = "received" if request["received"] else "sent"
+        result[direction].append({key: request[key] for key in ("id", "name", "zone", "created_at")})
+    return result
+
+
+@router.post("/{person_id}/connection-requests/{sender_id}/accept")
+def accept_connection_request(person_id: str, sender_id: str):
+    rows = run_query(
+        LOCK_CONNECTION_PAIR
+        + """OPTIONAL MATCH (b)-[r:CONNECTION_REQUEST]->(a)
+             WITH a, b, collect(r) AS requests
+             WHERE size(requests) > 0 OR EXISTS { (a)-[:CONNECTED_WITH]-(b) }
+             FOREACH (request IN requests | DELETE request)
+             MERGE (a)-[connection:CONNECTED_WITH]-(b)
+             ON CREATE SET connection.since = date()
+             RETURN 'connected' AS status""",
+        a=person_id, b=sender_id,
+    )
+    if not rows:
+        raise HTTPException(404, "Ja no hi ha cap sol·licitud pendent d'aquesta persona")
+    return rows[0]
+
+
+@router.delete("/{person_id}/connection-requests/{sender_id}")
+def reject_connection_request(person_id: str, sender_id: str):
+    run_query(
+        LOCK_CONNECTION_PAIR + "MATCH (b)-[r:CONNECTION_REQUEST]->(a) DELETE r",
+        a=person_id, b=sender_id,
+    )
+    return {"rejected": True}
+
+
 @router.delete("/{person_id}/connections/{other_id}")
 def disconnect(person_id: str, other_id: str):
     run_query(
-        "MATCH (:Person {id:$a})-[r:CONNECTED_WITH]-(:Person {id:$b}) DELETE r",
+        LOCK_CONNECTION_PAIR + "MATCH (a)-[r:CONNECTED_WITH]-(b) DELETE r",
         a=person_id, b=other_id,
     )
     return {"disconnected": True}

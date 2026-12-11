@@ -12,7 +12,7 @@ from neo4j.exceptions import ServiceUnavailable, SessionExpired
 
 from db import driver, run_query  # backend/db.py
 
-from .routers import activities, auth, communities, events, persons, recommendations, zones
+from .routers import activities, auth, communities, events, persons, recommendations, search, zones
 
 logger = logging.getLogger(__name__)
 NEO4J_RETRY_DELAYS = (1, 2, 4, 8)
@@ -58,11 +58,19 @@ app.include_router(events.router)
 app.include_router(communities.router)
 app.include_router(activities.router)
 app.include_router(zones.router)
+app.include_router(search.router)
 
 
 # Frontend (HTML + JS simple), servit pel mateix servidor: http://localhost:8000/app/
+class FrontendFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-store" if path == "quedades.html" else "no-cache"
+        return response
+
+
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
-app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+app.mount("/app", FrontendFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 
 
 @app.get("/", include_in_schema=False)

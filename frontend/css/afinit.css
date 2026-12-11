@@ -1,10 +1,9 @@
 /* =====================================================================
    AFINIT - estils comuns de totes les pantalles
    ---------------------------------------------------------------------
-   PALETA: per canviar la tonalitat de l'app, només cal tocar les
-   variables d'aquest bloc :root. Cap altre fitxer té colors escrits.
+   PALETA: el tema clar és el predeterminat. El tema fosc és opcional.
    ===================================================================== */
-:root {
+:root[data-theme="dark"] {
   /* Tema: negre i blau neó */
   color-scheme: dark;           /* calendaris i desplegables natius en fosc */
 
@@ -20,6 +19,10 @@
   --accent: #B26BFF;            /* lila neó */
   --accent-soft: #2A1A3F;
   --accent-soft-text: #DDBEFF;
+  --sky-soft: #162E47;
+  --sky-text: #B5DBFF;
+  --schedule-bg: #1D1729;
+  --schedule-border: #423158;
 
   /* Neutres */
   --ink: #F2F5FA;               /* text principal */
@@ -49,46 +52,50 @@
   --other-soft-text: #7FE3D2;
   --danger: #FF8A80;
   --danger-soft: #3A1717;
-  --unavailable-bg: #3A2412;    /* blocs "No disponible" del calendari */
-  --unavailable-text: #FFC48A;
+  --amber-soft: #3A2412;
+  --amber-text: #FFC48A;
 }
 
-/* ---------- Mode clar (el botó de la lluna del perfil hi posa data-theme="light") ---------- */
-:root[data-theme="light"] {
+/* ---------- Tema clar predeterminat ---------- */
+:root {
   color-scheme: light;
-  --primary: #0062E6;           /* blau elèctric: més fosc que el neó perquè es llegeixi sobre blanc */
-  --primary-hover: #004FB8;
+  --primary: #176256;
+  --primary-hover: #104E44;
   --on-primary: #FFFFFF;
-  --primary-soft: #E3EEFF;
-  --primary-soft-text: #0B3C80;
-  --glow: 0 0 14px rgba(0, 98, 230, 0.25);
-  --accent: #7B3FE4;
-  --accent-soft: #EFE6FF;
-  --accent-soft-text: #4B1FA0;
-  --ink: #0B0D12;
-  --text: #2A2F3A;
-  --muted: #5A6272;
-  --page: #E4E7EE;
-  --bg: #F5F6F9;
+  --primary-soft: #E2F3ED;
+  --primary-soft-text: #17554A;
+  --glow: 0 3px 10px rgba(23, 98, 86, 0.16);
+  --accent: #7049AC;
+  --accent-soft: #EDE3FF;
+  --accent-soft-text: #51337C;
+  --sky-soft: #E2EEFC;
+  --sky-text: #244F82;
+  --schedule-bg: #F5F0FC;
+  --schedule-border: #DFD1F2;
+  --ink: #222D45;
+  --text: #3B465F;
+  --muted: #58647B;
+  --page: #ECECF4;
+  --bg: #F7F8FC;
   --surface: #FFFFFF;
-  --track: #E8EBF1;
-  --border: #DCE0E8;
-  --border-input: #C5CBD6;
-  --divider: #EEF0F4;
-  --block: #0B0D12;             /* la capçalera del detall continua sent negra */
-  --block-2: #22262F;
-  --on-block: #FFFFFF;
-  --on-block-muted: #B8BFCC;
-  --badge-bg: #0B0D12;
-  --badge-text: #FFFFFF;
+  --track: #EBEDF6;
+  --border: #DDE1EC;
+  --border-input: #848BA3;
+  --divider: #EAECF4;
+  --block: #EDE6F9;
+  --block-2: #FCF9FF;
+  --on-block: #3C285A;
+  --on-block-muted: #5D497B;
+  --badge-bg: #E1ECFA;
+  --badge-text: #244F82;
   --tab-active-bg: #FFFFFF;
-  --tab-active-text: #0B0D12;
-  --other-soft: #DDF5F0;
-  --other-soft-text: #0E5E52;
+  --tab-active-text: #263650;
+  --other-soft: #FFEBD9;
+  --other-soft-text: #754718;
   --danger: #B42318;
   --danger-soft: #FDECEA;
-  --unavailable-bg: #FDEBD8;
-  --unavailable-text: #8A3B0C;
+  --amber-soft: #FDEBD8;
+  --amber-text: #8A3B0C;
 }
 
 /* ---------- Tipografia i arrodoniments (iguals en els dos modes) ---------- */
@@ -98,6 +105,10 @@
   --radius-sm: 12px;
   --radius: 14px;
   --radius-lg: 18px;
+  --mobile-app-width: 430px;
+  --mobile-nav-height: 76px;
+  --unavailable-bg: var(--amber-soft);
+  --unavailable-text: var(--amber-text);
 }
 
 * { box-sizing: border-box; }
@@ -117,13 +128,14 @@ a:hover { color: var(--primary-hover); }
 
 /* L'app és mòbil: a l'ordinador es mostra com una columna de mòbil centrada */
 .app {
-  max-width: 430px;
+  max-width: var(--mobile-app-width);
   min-height: 100vh;
   margin: 0 auto;
   background: var(--bg);
   display: flex;
   flex-direction: column;
 }
+.app.with-bottom-nav { padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
 
 .screen {
   flex: 1;
@@ -303,27 +315,27 @@ select.input { padding: 0 8px; }
 .avatar.c1 { background: var(--accent-soft); color: var(--accent-soft-text); }
 .avatar.c2 { background: var(--other-soft); color: var(--other-soft-text); }
 .avatar.c3 { background: var(--divider); color: var(--ink); }
-.avatar.more { background: var(--primary); color: var(--on-primary); }
-.avatar-stack { display: flex; align-items: center; gap: 12px; }
-.avatar-stack .stack { display: flex; }
-.avatar-stack .avatar { width: 34px; height: 34px; font-size: 11px; border: 2px solid var(--bg); }
-.avatar-stack .avatar + .avatar { margin-left: -10px; }
+.attendee-details {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface);
+}
+.attendee-summary {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; min-height: 52px; cursor: pointer; font-weight: 650;
+  list-style: none;
+}
+.attendee-summary::-webkit-details-marker { display: none; }
+.attendee-preview { display: flex; align-items: center; }
+.attendee-preview .avatar { border: 2px solid var(--surface); }
+.attendee-preview .avatar + .avatar { margin-inline-start: -8px; }
+.attendee-preview .attendee-extra { background: var(--primary); color: var(--on-primary); }
+.attendee-chevron { margin-inline-start: auto; color: var(--primary); }
+.attendee-details[open] .attendee-chevron { transform: rotate(180deg); }
+.attendee-list { margin: 0; padding: 10px 12px 12px; border-top: 1px solid var(--divider); list-style: none; }
+.attendee-list li { min-width: 0; max-width: 100%; }
+.person-pill.person-profile-link { max-width: 100%; overflow-wrap: anywhere; }
 
 /* ---------- Comunitats ---------- */
-.community-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.community-search span {
-  position: absolute;
-  left: 12px;
-  display: flex;
-  color: var(--muted);
-  pointer-events: none;
-}
-.community-search .input { padding-left: 38px; }
-.community-search .input::placeholder { color: var(--muted); }
 .community-sections, .community-section {
   display: flex;
   flex-direction: column;
@@ -408,13 +420,15 @@ a.community-card-content:focus-visible {
 
 /* ---------- Navegació inferior ---------- */
 .bottom-nav {
-  position: sticky; bottom: 0;
-  display: flex; height: 76px; padding: 6px 8px 12px;
+  position: fixed; inset: auto 0 0; z-index: 10;
+  width: min(100%, var(--mobile-app-width)); margin-inline: auto;
+  display: flex; height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
+  padding: 6px 8px calc(12px + env(safe-area-inset-bottom));
   background: var(--surface); border-top: 1px solid var(--border);
 }
 .bottom-nav a {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  color: var(--muted); font-size: 12px; font-weight: 500; text-decoration: none;
+  min-width: 0; color: var(--muted); font-size: clamp(9px, 2.85vw, 12px); font-weight: 500; text-decoration: none;
 }
 .bottom-nav a[aria-current="page"] { color: var(--primary); font-weight: 600; }
 
@@ -535,28 +549,78 @@ a.community-card-content:focus-visible {
   color: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer;
 }
 /* ---------- Persones afins: franges en comú ---------- */
+.person-interests .chip { background: var(--sky-soft); color: var(--sky-text); }
 .slot-list {
-  display: flex; flex-direction: column; gap: 6px;
-  margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--divider);
-  font-size: 13px; color: var(--text);
+  display: flex; flex-direction: column; gap: 8px;
+  margin-top: 5px; padding: 9px;
+  border: 1px solid var(--schedule-border); border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius-sm); background: var(--schedule-bg);
+  font-size: 13px;
 }
 .slot-label {
-  display: flex; align-items: center; gap: 6px; margin-bottom: 2px;
-  font-size: 12px; font-weight: 600; color: var(--muted);
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--accent-soft-text);
 }
-.slot-label svg { color: var(--primary); }
+.slot-label svg { flex-shrink: 0; color: var(--accent); }
 .slot-groups { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .slot-group {
-  display: grid; gap: 5px; min-width: 0;
-  padding: 7px 9px; border-radius: var(--radius-sm); background: var(--track);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 5px 10px; min-width: 0;
+  padding: 7px 9px; border-radius: 8px; background: var(--surface);
 }
-.slot-days { color: var(--ink); font-weight: 600; }
+.slot-days { color: var(--ink); font-weight: 650; }
 .slot-hours { display: flex; flex-wrap: wrap; gap: 4px; }
 .slot-hour {
-  padding: 2px 7px; border-radius: var(--radius-sm);
-  background: var(--primary-soft); color: var(--primary);
+  padding: 3px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-soft-text);
   font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.slot-hour[data-period="morning"] { background: var(--amber-soft); color: var(--amber-text); }
+.slot-hour[data-period="afternoon"] { background: var(--sky-soft); color: var(--sky-text); }
+
+/* ---------- Sol·licituds i connexions ---------- */
+#request-count[hidden] { display: none; }
+.connection-inbox { display: grid; gap: 18px; }
+.connection-panel, .connection-list {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.connection-panel > .section-title { margin: 0; }
+.connection-card { flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.connection-identity { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.connection-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.person-profile-link { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.person-profile-link:hover { color: var(--primary-hover); }
+.person-profile-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.public-profile-info { overflow-wrap: anywhere; }
+.public-profile-info .profile-name { margin: 0; }
+.schedule-explanation, .calendar-empty { font-size: 14px; line-height: 1.45; margin: 0; }
+.weekly-availability {
+  border: 1px solid var(--schedule-border); border-radius: var(--radius-sm);
+  background: var(--schedule-bg);
+}
+.weekly-availability summary { padding: 10px 12px; cursor: pointer; color: var(--accent-soft-text); font-weight: 650; }
+.weekly-availability #availability { padding: 0 8px 8px; }
+.calendar-day-agenda { display: flex; flex-direction: column; gap: 10px; }
+.agenda-label { color: var(--muted); font-size: 13px; font-weight: 650; margin: 0; }
+
+/* ---------- Cerca ---------- */
+.search-controls { display: grid; gap: 12px; width: min(100%, 620px); }
+.search-form { display: grid; gap: 6px; }
+.search-form label { font-size: 14px; font-weight: 650; }
+.search-field { position: relative; }
+.search-field #search-icon {
+  position: absolute; inset-inline-start: 13px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; color: var(--muted); pointer-events: none;
+}
+.search-field .input { padding-inline-start: 42px; }
+.search-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-status { margin: 0; font-size: 14px; }
+.search-result { align-items: flex-start; overflow-wrap: anywhere; }
+.search-proximity { color: var(--sky-text); }
+.search-screen #search-retry, .search-screen #search-more { align-self: flex-start; }
+@media (min-width: 1000px) {
+  .connection-inbox { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
 /* =====================================================================
@@ -615,12 +679,14 @@ a.community-card-content:focus-visible {
   }
   .site-user:hover { color: var(--ink); background: var(--divider); }
   .site-user .avatar { width: 34px; height: 34px; }
+  .site-user-name { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* ---------- Contenidor de pàgina ---------- */
   .app {
     max-width: none; min-height: calc(100vh - 69px);
     padding: 0 40px; background: transparent;
   }
+  .app.with-bottom-nav { padding-bottom: 0; }
   .screen { padding: 36px 0 56px; gap: 24px; }
   .title-lg { font-size: 36px; }
   .page-sub { font-size: 16px; }
@@ -740,8 +806,6 @@ a.community-card-content:focus-visible {
 
   /* ---------- Comunitats ---------- */
   /* Descobreix a l'esquerra (graella) i "Les teves" en un panell fix a la dreta */
-  .community-search { max-width: 560px; }
-  .community-search .input { height: 48px; font-size: 15px; }
   .community-sections {
     display: grid; grid-template-columns: minmax(0, 1fr) 380px;
     gap: 28px; align-items: start;
@@ -795,4 +859,10 @@ a.community-card-content:focus-visible {
   .stat .num { font-size: 30px; }
 
   .toast { bottom: 32px; }
+}
+
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .site-header-inner { padding-inline: 24px; gap: 20px; }
+  .site-nav a { padding-inline: 8px; font-size: 14px; }
+  .site-user-name { display: none; }
 }
