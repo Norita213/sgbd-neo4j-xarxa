@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil · AFINIT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Figtree:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/afinit.css?v=perfil-3">
+<script src="js/theme.js"></script>
+</head>
+<body>
+<div class="app">
+  <main class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <a class="icon-btn" id="back" href="perfil.html" aria-label="Torna al perfil"></a>
+        <h1 class="title title-lg" id="list-title">Perfil</h1>
+      </div>
+    </div>
+    <div class="tabs profile-connection-tabs" id="connection-views" role="group" aria-label="Vistes de connexions" hidden>
+      <button class="tab" type="button" data-view="connexions" aria-controls="profile-items" aria-pressed="true">Les teves connexions</button>
+      <button class="tab" type="button" data-view="rebudes" aria-controls="profile-items" aria-pressed="false">Sol·licituds rebudes</button>
+      <button class="tab" type="button" data-view="enviades" aria-controls="profile-items" aria-pressed="false">Sol·licituds enviades</button>
+    </div>
+    <p class="muted" id="list-status" role="status">Carregant…</p>
+    <p class="error hidden" id="list-error" role="alert"></p>
+    <ul class="list profile-items hidden" id="profile-items" role="list" aria-labelledby="list-title" aria-live="polite"></ul>
+    <button class="btn btn-small btn-secondary" type="button" id="connection-retry" hidden>Torna-ho a provar</button>
+  </main>
+</div>
+
+<script src="js/afinit.js?v=perfil-2"></script>
+<script type="module">
+  import { mountConnections } from './js/sollicituds-page.js?v=perfil-2';
+
+  const user = requireUser();
+  const personPath = `/persons/${encodeURIComponent(user.id)}`;
+  const type = new URLSearchParams(location.search).get('tipus');
+  renderNav('perfil');
+  document.getElementById('back').innerHTML = icon('back');
+
+  function listCard(href, title, meta, marker) {
+    const tag = href ? 'a' : 'div';
+    return `<li><${tag} class="event-card"${href ? ` href="${esc(href)}"` : ''}>
+      <span class="avatar ${avatarClass(title)}" aria-hidden="true">${marker}</span>
+      <span class="event-body">
+        <strong class="event-title">${esc(title)}</strong>
+        ${meta ? `<span class="event-meta">${esc(meta)}</span>` : ''}
+      </span>
+    </${tag}></li>`;
+  }
+
+  const lists = new Map([
+    ['quedades', {
+      title: 'Les teves quedades',
+      path: 'events/attending',
+      empty: 'Encara no t’has apuntat a cap quedada.',
+      card: event => {
+        const date = event.date ? shortDate(event.date) : 'Sense data';
+        const meta = [date, event.start_time, event.place || event.zone].filter(Boolean).join(' · ');
+        return listCard(event.id && `quedada.html?${new URLSearchParams({ id: event.id, from: 'perfil' })}`,
+          event.title, meta, icon('flag', 17));
+      },
+    }],
+    ['comunitats', {
+      title: 'Les teves comunitats',
+      path: 'communities',
+      empty: 'Encara no formes part de cap comunitat.',
+      card: community => {
+        const members = `${community.members} ${community.members === 1 ? 'membre' : 'membres'}`;
+        const meta = [community.activity, community.zone, members].filter(Boolean).join(' · ');
+        return listCard(community.id && `detall-comunitats.html?${new URLSearchParams({ id: community.id, from: 'perfil' })}`,
+          community.name, meta, icon('share', 17));
+      },
+    }],
+  ]);
+
+  async function loadList() {
+    const config = lists.get(type);
+    const status = document.getElementById('list-status');
+    const error = document.getElementById('list-error');
+    try {
+      if (!config) throw new Error('Tria una llista des del teu perfil.');
+      document.getElementById('list-title').textContent = config.title;
+      document.title = `${config.title} · AFINIT`;
+      const items = await api(`${personPath}/${config.path}`);
+      if (!items.length) {
+        status.textContent = config.empty;
+        return;
+      }
+      if (type === 'quedades') {
+        items.sort((a, b) => (b.date || '').localeCompare(a.date || '')
+          || (b.start_time || '').localeCompare(a.start_time || ''));
+      }
+      const list = document.getElementById('profile-items');
+      list.innerHTML = items.map(config.card).join('');
+      list.classList.remove('hidden');
+      status.classList.add('hidden');
+    } catch (err) {
+      status.classList.add('hidden');
+      error.textContent = err.message;
+      error.classList.remove('hidden');
+    }
+  }
+
+  if (type === 'connexions') mountConnections(personPath);
+  else loadList();
+</script>
+</body>
+</html>

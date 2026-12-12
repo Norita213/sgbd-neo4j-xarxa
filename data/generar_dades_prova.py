@@ -24,6 +24,9 @@ from datetime import date, timedelta
 sys.path.insert(0, __import__("os").path.dirname(__file__))
 from load import ROOT, make_driver  # noqa: E402  (mateix directori)
 
+sys.path.insert(0, str(ROOT))
+from backend.app.queries import MERGE_EVENT_ATTENDANCE  # noqa: E402
+
 SEED = 2026
 NS = uuid.UUID("6f1c2a52-6d0e-4f7e-9a7b-2b8d6a1f0a11")  # espai de noms dels uuid5
 BASE_MONDAY = date(2026, 11, 16)   # setmana de referència (fixa, perquè sigui idempotent)
@@ -224,13 +227,16 @@ QUERIES = {
         ON CREATE SET m.since = date(r.since)""",
     "quedades": """
         UNWIND $rows AS r
-        MATCH (org:Person {id: r.organizer}), (a:Activity {name: r.activity}), (z:Zone {name: r.zone})
+        MATCH (p:Person {id: r.organizer}), (a:Activity {name: r.activity}), (z:Zone {name: r.zone})
         MERGE (e:Event {id: r.id})
         ON CREATE SET e.title = r.title, e.description = r.description, e.date = date(r.date),
                       e.startTime = r.startTime, e.endTime = r.endTime, e.place = r.place,
                       e.capacity = r.capacity, e.createdAt = datetime()
-        MERGE (org)-[:ORGANIZES]->(e)
-        MERGE (org)-[:ATTENDS]->(e)
+        WITH p, e, r, a, z
+        CALL (p, e) {
+        """ + MERGE_EVENT_ATTENDANCE + """
+        }
+        MERGE (p)-[:ORGANIZES]->(e)
         MERGE (e)-[:OF_TYPE]->(a)
         MERGE (e)-[:IN]->(z)
         WITH e, r
@@ -242,7 +248,9 @@ QUERIES = {
         MATCH (e:Event {id: r.id})
         UNWIND r.attendees AS pid
         MATCH (p:Person {id: pid})
-        MERGE (p)-[:ATTENDS]->(e)""",
+        CALL (p, e) {
+        """ + MERGE_EVENT_ATTENDANCE + """
+        }""",
     "quedades de comunitat": """
         UNWIND [r IN $rows WHERE r.community IS NOT NULL] AS r
         MATCH (c:Community {id: r.community}), (e:Event {id: r.id})

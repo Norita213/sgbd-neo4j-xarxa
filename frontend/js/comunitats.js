@@ -6,12 +6,11 @@ const status = document.getElementById('community-status');
 const sections = document.getElementById('community-sections');
 const yourCommunities = document.getElementById('your-communities');
 const discoverCommunities = document.getElementById('discover-communities');
+if (personId) document.getElementById('discover-communities-title').textContent = 'Recomanades per a tu';
 
 let communities = [];
 let weeklyEvents = null;
 const communitiesById = new Map();
-const friendsByCommunity = new Map();
-const nearbyZones = new Set();
 const pendingJoins = new Set();
 
 function communityPath(id) {
@@ -31,9 +30,10 @@ function summary(community) {
   }
 
   const parts = [community.activity, members];
-  const friends = friendsByCommunity.get(community.id) ?? 0;
-  if (friends) parts.push(countLabel(friends, 'amic teu', 'amics teus'));
-  else if (nearbyZones.has(community.zone)) parts.push('a prop teu');
+  if (community.liked_activity) parts.push('activitat que t’agrada');
+  if (community.zone_rank === 2) parts.push('a la teva zona');
+  if (community.zone_rank === 1) parts.push('a prop teu');
+  if (community.connections) parts.push(countLabel(community.connections, 'connexió teva', 'connexions teves'));
   return parts.filter(Boolean).join(' · ');
 }
 
@@ -76,7 +76,9 @@ function renderCards(container, entries, layout, emptyMessage) {
 }
 
 function renderCommunities() {
-  renderCards(yourCommunities, communities.filter(community => community.is_member), 'community-grid',
+  const memberships = communities.filter(community => community.is_member)
+    .sort((a, b) => b.members - a.members || a.name.localeCompare(b.name, 'ca'));
+  renderCards(yourCommunities, memberships, 'community-grid',
     personId ? 'Encara no formes part de cap comunitat.' : 'Inicia sessió per veure les teves comunitats.');
   renderCards(discoverCommunities, communities.filter(community => !community.is_member), 'list',
     'Ara mateix no hi ha comunitats per descobrir.');
@@ -106,32 +108,11 @@ function countWeeklyEvents(events) {
   return counts;
 }
 
-async function loadPersonalContext() {
-  const personPath = `/persons/${encodeURIComponent(personId)}`;
-  const [profile, zones, events, connections] = await Promise.all(
-    [personPath, '/zones', '/events', `${personPath}/connections`].map(path => api(path).catch(() => null))
-  );
-  if (events) weeklyEvents = countWeeklyEvents(events);
-  if (profile?.zone) {
-    nearbyZones.add(profile.zone);
-    const zone = zones?.find(item => item.name === profile.zone);
-    for (const nearby of zone?.near ?? []) nearbyZones.add(nearby);
-  }
+async function loadWeeklyEvents() {
+  const events = await api('/events').catch(() => null);
+  if (!events) return;
+  weeklyEvents = countWeeklyEvents(events);
   updateSummaries();
-
-  const friends = new Set((connections ?? []).map(connection => connection.id).filter(Boolean));
-  if (!friends.size) return;
-  const discover = communities.filter(community => community.id && !community.is_member);
-  for (let start = 0; start < discover.length; start += 6) {
-    const batch = discover.slice(start, start + 6);
-    await Promise.all(batch.map(async community => {
-      const members = await api(`${communityPath(community.id)}/members`).catch(() => null);
-      if (!members) return;
-      const matching = new Set(members.map(member => member.id).filter(id => friends.has(id)));
-      friendsByCommunity.set(community.id, matching.size);
-    }));
-    updateSummaries();
-  }
 }
 
 async function joinCommunity(community, button) {
@@ -185,7 +166,7 @@ async function loadCommunities() {
     renderCommunities();
     status.classList.add('hidden');
     sections.classList.remove('hidden');
-    if (personId && communities.length) loadPersonalContext();
+    if (personId && communities.length) loadWeeklyEvents();
   } catch (err) {
     status.className = 'error';
     status.textContent = err.message;

@@ -440,49 +440,64 @@ a.community-card-content:focus-visible {
   border: 1px solid var(--border-input); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
-/* ---------- Calendari ---------- */
-.month-bar { display: flex; align-items: center; justify-content: space-between; }
-.month-bar .month { font-size: 17px; font-weight: 600; }
-.month-bar .icon-btn { cursor: pointer; }
-.calendar {
-  padding: 12px; border-radius: var(--radius-lg);
-  background: var(--surface); border: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 6px;
+/* ---------- Calendari del perfil ---------- */
+.profile-calendar {
+  --calendar-tint: color-mix(in srgb, var(--primary) 15%, var(--surface));
+  display: flex; flex-direction: column; gap: 8px; padding: 16px;
+  min-width: 0; scroll-margin-top: 20px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
 }
-.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.cal-head { text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+.profile-calendar-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
+}
+.profile-calendar .section-title { margin: 0; font-size: 20px; font-weight: 650; }
+.month-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: 4px; }
+.month-bar .month { font-size: 17px; font-weight: 650; text-align: center; }
+.month-bar .icon-btn { border-color: transparent; background: transparent; }
+.month-bar .icon-btn:hover { background: var(--divider); }
+#calendar-next svg { transform: rotate(180deg); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.cal-head { padding-block: 2px 6px; text-align: center; font-size: 14px; color: var(--muted); }
 .cal-day {
-  height: 42px; padding: 0;
-  border-radius: var(--radius-sm); border: 2px solid transparent;
+  min-width: 0; height: 40px; padding: 0;
+  border-radius: var(--radius-sm); border: none;
   background: transparent; color: var(--ink);
-  font-family: inherit; font-size: 14px; font-weight: 400; cursor: pointer;
+  font: inherit; font-size: 14px; cursor: pointer;
   position: relative; display: flex; align-items: center; justify-content: center;
 }
-.cal-day:hover { background: var(--track); }
-.cal-day.has-events { font-weight: 600; }
-.cal-day.today { border-color: var(--primary); }
-.cal-day[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); font-weight: 600; box-shadow: var(--glow); }
-.cal-dot { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: transparent; }
-.cal-day.has-events .cal-dot { background: var(--primary); }
-.cal-day.has-events.past .cal-dot { background: var(--muted); }
-/* El dia seleccionat ja es destaca i les seves quedades surten a sota: sense punt */
-.cal-day[aria-pressed="true"] .cal-dot { display: none; }
-.legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); }
-.legend span { display: flex; align-items: center; gap: 6px; }
-.legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-
-.agenda-item {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-  border-radius: 16px; background: var(--primary-soft); color: var(--ink); text-decoration: none;
+.cal-day.has-events { background: var(--calendar-tint, var(--primary-soft)); padding-bottom: 5px; }
+.cal-day.has-events.past { background: var(--track); }
+.cal-day:hover { box-shadow: inset 0 0 0 1px var(--primary); }
+.cal-day[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.cal-day:focus-visible, .profile-calendar-event:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
 }
-.agenda-item:hover { color: var(--ink); }
-.agenda-item .bar { width: 4px; align-self: stretch; border-radius: 2px; background: var(--primary); }
-.agenda-item.past { background: var(--track); }
-.agenda-item.past .bar { background: var(--muted); }
-.agenda-item .info { display: flex; flex-direction: column; gap: 2px; }
-.agenda-item .info span:first-child { font-size: 15px; font-weight: 600; }
-.agenda-item .info span:last-child { font-size: 13px; color: var(--primary-soft-text); }
-.agenda-item.past .info span:last-child { color: var(--muted); }
+.cal-dot {
+  display: none; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+  width: 6px; height: 6px; border-radius: 50%; background: var(--primary);
+}
+.cal-day.has-events .cal-dot { display: block; }
+.cal-day.has-events.past .cal-dot { background: var(--muted); }
+.cal-day.has-events[aria-pressed="true"] .cal-dot { background: var(--on-primary); }
+.profile-calendar-agenda {
+  display: flex; flex-direction: column; gap: 14px;
+  margin-top: 16px; padding-top: 20px; border-top: 1px solid var(--border);
+}
+.profile-agenda-items { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.profile-calendar-event {
+  display: flex; align-items: flex-start; gap: 12px;
+  border-radius: var(--radius-sm); color: var(--ink); text-decoration: none;
+}
+a.profile-calendar-event:hover { background: var(--bg); color: var(--ink); }
+.profile-calendar-date {
+  flex: 0 0 48px; min-height: 64px; display: grid; align-content: center; justify-items: center; gap: 3px;
+  border-radius: var(--radius-sm); background: var(--calendar-tint, var(--primary-soft));
+}
+.profile-calendar-date strong { font-size: 20px; font-weight: 650; }
+.profile-calendar-date span { color: var(--muted); font-size: 13px; text-transform: uppercase; }
+.profile-calendar-copy { display: grid; gap: 4px; padding-block: 4px; min-width: 0; overflow-wrap: anywhere; }
+.profile-calendar-copy strong { font-size: 16px; font-weight: 650; }
+.profile-calendar-copy > span { color: var(--muted); font-size: 14px; }
 .blocks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .block-chip {
   display: flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 10px;
@@ -502,7 +517,35 @@ a.community-card-content:focus-visible {
   border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border);
   font-size: 12px; color: var(--muted);
 }
+a.stat { text-decoration: none; }
+a.stat:hover { color: var(--ink); border-color: var(--primary); }
+a.stat:focus-visible, .profile-items a:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 3px;
+}
+.stat-icon { display: flex; color: var(--primary); }
 .stat .num { font-size: 22px; font-weight: 700; color: var(--ink); }
+.profile-items { list-style: none; margin: 0; padding: 0; }
+.profile-items .event-card { height: 100%; overflow-wrap: anywhere; }
+.profile-screen .stats { gap: 6px; }
+.profile-full-name { color: var(--text); font-size: 15px; font-weight: 500; }
+.profile-meta { font-size: 14px; }
+.profile-screen #logout { border-color: var(--border); background: var(--surface); font-weight: 500; }
+.profile-screen .stat { min-height: 96px; justify-content: center; gap: 5px; color: var(--ink); }
+.pending-requests {
+  max-width: 100%; padding: 2px 6px; border-radius: 8px; text-align: center;
+  background: var(--accent-soft); color: var(--accent-soft-text); font-size: 11px; font-weight: 650;
+}
+.profile-side-card { display: flex; flex-direction: column; gap: 10px; }
+.profile-side-card .weekly-availability { background: var(--accent-soft); border: none; }
+.profile-side-card .weekly-availability summary { list-style: none; font-weight: 500; }
+.profile-side-card .weekly-availability summary::-webkit-details-marker { display: none; }
+.profile-connection-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profile-connection-tabs .tab { height: auto; min-height: 44px; padding: 6px; line-height: 1.2; }
+.profile-connection-tabs .tab[aria-pressed="true"] { background: var(--tab-active-bg); color: var(--tab-active-text); font-weight: 650; }
+.profile-connection-items .connection-identity { flex: 1 1 150px; }
+#connection-retry { align-self: flex-start; }
+.profile-connection-tabs[hidden], .pending-requests[hidden],
+#connection-retry[hidden], #calendar-upcoming[hidden] { display: none; }
 .icon-btn { cursor: pointer; }
 
 /* ---------- Selecció d'interessos i horaris (Registre / Editar perfil) ---------- */
@@ -580,8 +623,6 @@ a.community-card-content:focus-visible {
 .slot-hour[data-period="afternoon"] { background: var(--sky-soft); color: var(--sky-text); }
 
 /* ---------- Sol·licituds i connexions ---------- */
-#request-count[hidden] { display: none; }
-.connection-inbox { display: grid; gap: 18px; }
 .connection-panel, .connection-list {
   display: flex; flex-direction: column; gap: 10px; min-width: 0;
 }
@@ -601,8 +642,6 @@ a.community-card-content:focus-visible {
 }
 .weekly-availability summary { padding: 10px 12px; cursor: pointer; color: var(--accent-soft-text); font-weight: 650; }
 .weekly-availability #availability { padding: 0 8px 8px; }
-.calendar-day-agenda { display: flex; flex-direction: column; gap: 10px; }
-.agenda-label { color: var(--muted); font-size: 13px; font-weight: 650; margin: 0; }
 
 /* ---------- Cerca ---------- */
 .search-controls { display: grid; gap: 12px; width: min(100%, 620px); }
@@ -619,9 +658,6 @@ a.community-card-content:focus-visible {
 .search-result { align-items: flex-start; overflow-wrap: anywhere; }
 .search-proximity { color: var(--sky-text); }
 .search-screen #search-retry, .search-screen #search-more { align-self: flex-start; }
-@media (min-width: 1000px) {
-  .connection-inbox { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-}
 
 /* =====================================================================
    DISTRIBUCIÓ: mòbil vs ordinador
@@ -715,10 +751,10 @@ a.community-card-content:focus-visible {
   #recommendations { grid-template-columns: repeat(auto-fill, minmax(470px, 1fr)); gap: 18px; }
   .tabs { max-width: 380px; }
 
-  .event-card, .attending-card, .agenda-item {
+  .event-card, .attending-card {
     transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
   }
-  a.event-card:hover, .attending-card:hover, .agenda-item:hover {
+  a.event-card:hover, .attending-card:hover {
     transform: translateY(-2px);
     border-color: var(--primary);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -788,22 +824,6 @@ a.community-card-content:focus-visible {
   .form-card .input { background: var(--bg); }
   .form-card button[type="submit"] { align-self: flex-end; width: auto; padding: 0 32px; }
 
-  /* ---------- Calendari ---------- */
-  .cal-layout { grid-template-columns: minmax(0, 1fr) 480px; }
-  .cal-layout .layout-aside { padding: 24px; gap: 14px !important; }
-  .cal-layout #day-title { font-size: 20px; }
-  .cal-layout .agenda-item { padding: 16px 18px; }
-  .cal-layout .agenda-item .info span:first-child { font-size: 16px; }
-  .cal-layout .agenda-item .info span:last-child { font-size: 14px; }
-  .cal-layout #agenda { display: flex; flex-direction: column; gap: 10px; }
-  .cal-panel { padding: 24px; gap: 16px; }
-  .cal-panel .calendar { padding: 0; border: none; background: transparent; gap: 10px; }
-  .cal-panel .cal-grid { gap: 8px; }
-  .cal-day { height: 64px; font-size: 16px; }
-  .cal-head { font-size: 13px; }
-  .cal-dot { bottom: 9px; width: 6px; height: 6px; }
-  .month-bar .month { font-size: 20px; }
-
   /* ---------- Comunitats ---------- */
   /* Descobreix a l'esquerra (graella) i "Les teves" en un panell fix a la dreta */
   .community-sections {
@@ -857,6 +877,40 @@ a.community-card-content:focus-visible {
   .profile-name { font-size: 30px; }
   .stat { padding: 20px 8px; font-size: 13px; }
   .stat .num { font-size: 30px; }
+
+  .app.profile-app { padding-inline: 20px; }
+  .profile-screen { padding-top: 20px; gap: 18px; }
+  .profile-screen .title-lg { font-size: 28px; }
+  .profile-screen .topbar { min-height: 56px; }
+  .profile-screen .topbar .btn, .profile-screen .topbar .icon-btn { min-height: 54px; }
+  .profile-screen .profile-layout { grid-template-columns: minmax(0, 1fr) minmax(260px, 30%); gap: 12px; }
+  .profile-screen .layout-main, .profile-screen .layout-aside { gap: 12px; }
+  .profile-screen .layout-aside { position: static; }
+  .profile-screen .profile-card { min-height: 136px; padding: 18px; gap: 18px; }
+  .profile-screen .profile-avatar { width: 78px; height: 78px; font-size: 24px; }
+  .profile-screen .profile-name { font-size: 28px; }
+  .profile-screen .profile-full-name, .profile-screen .profile-meta { font-size: 19px; }
+  .profile-screen .stat { min-height: 128px; gap: 8px; padding: 12px 8px; font-size: 16px; }
+  .profile-screen .stat .num { font-size: 29px; }
+  .profile-screen .stat-icon svg { width: 22px; height: 22px; }
+  .profile-screen .pending-requests { font-size: 12px; }
+  .profile-screen .profile-side-card { padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+  .profile-screen .profile-side-card .section-title { font-size: 20px; }
+  .profile-screen .profile-side-card .chip { padding: 6px 8px; border-radius: 999px; font-size: 16px; font-weight: 500; }
+  .profile-screen .profile-side-card .schedule-explanation { font-size: 18px; }
+  .profile-screen .weekly-availability summary { font-size: 17px; }
+  .profile-calendar { padding: 22px 18px 18px; gap: 9px; scroll-margin-top: 84px; }
+  .profile-calendar .section-title { font-size: 24px; }
+  .profile-calendar .month-bar { margin-block: 10px 6px; }
+  .month-bar .month { font-size: 20px; }
+  .cal-head { font-size: 18px; }
+  .cal-day { height: 44px; font-size: 16px; }
+  .profile-calendar-agenda { margin-top: 20px; padding-top: 32px; gap: 20px; }
+  .profile-calendar-date { flex-basis: 60px; min-height: 90px; }
+  .profile-calendar-date strong { font-size: 23px; }
+  .profile-calendar-date span { font-size: 17px; }
+  .profile-calendar-copy strong, .profile-calendar-copy > span { font-size: 20px; }
+  .tabs.profile-connection-tabs { max-width: 660px; }
 
   .toast { bottom: 32px; }
 }

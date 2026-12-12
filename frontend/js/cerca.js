@@ -48,7 +48,6 @@ function resultCard(result, type) {
       <div class="event-tags">
         ${result.activities.map(activity => `<span class="chip">${esc(activity)}</span>`).join('')}
         ${locationTag ? `<span class="search-proximity">${locationTag}</span>` : ''}
-        ${result.past ? '<span>Ja passada</span>' : ''}
       </div>
     </div>
   </a>`;

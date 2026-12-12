@@ -140,7 +140,6 @@ const NAV_ITEMS = [
   { key: 'afins', label: 'Afins', icon: 'users', href: 'afins.html' },
   { key: 'cerca', label: 'Cerca', icon: 'search', href: 'cerca.html' },
   { key: 'quedades', label: 'Quedades', icon: 'flag', href: 'quedades.html' },
-  { key: 'calendari', label: 'Calendari', icon: 'calendar', href: 'calendari.html' },
   { key: 'comunitats', label: 'Comunitats', icon: 'share', href: 'comunitats.html' },
   { key: 'perfil', label: 'Perfil', icon: 'profile', href: 'perfil.html' },
 ];

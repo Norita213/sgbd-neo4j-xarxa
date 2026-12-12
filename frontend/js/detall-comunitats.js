@@ -3,7 +3,8 @@ import { publicProfileHref } from './targetes-connexio.js?v=nav-2';
 const pageParams = new URLSearchParams(location.search);
 const communityId = pageParams.get('id');
 const personId = getUser()?.id;
-renderNav('comunitats');
+const fromProfile = pageParams.get('from') === 'perfil';
+renderNav(fromProfile ? 'perfil' : 'comunitats');
 const viewer = personId ? `?${new URLSearchParams({ person_id: personId })}` : '';
 const communityUrl = `/communities/${encodeURIComponent(communityId)}`;
 const elements = {
@@ -29,7 +30,12 @@ const views = [
 let community;
 let membersRequest = 0;
 
-document.getElementById('back').innerHTML = icon('back');
+const back = document.getElementById('back');
+back.innerHTML = icon('back');
+if (fromProfile) {
+  back.href = 'perfil-llista.html?tipus=comunitats';
+  back.setAttribute('aria-label', 'Torna a les teves comunitats');
+}
 
 function showError(message) {
   elements.error.textContent = message;
@@ -111,9 +117,8 @@ function communityEventCard(event) {
 
 function memberRow(member) {
   const name = esc(member.name);
-  const href = member.id
-    ? publicProfileHref(member.id, 'comunitat', { community: communityId })
-    : '';
+  const context = { community: communityId, ...(fromProfile ? { via: 'perfil' } : {}) };
+  const href = member.id ? publicProfileHref(member.id, 'comunitat', context) : '';
   return `<li class="info-row">
     <span class="avatar ${avatarClass(member.name)}" aria-hidden="true">${esc(initials(member.name))}</span>
     <div>
