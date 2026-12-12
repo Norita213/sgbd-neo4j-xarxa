@@ -25,12 +25,26 @@ SEARCH_QUERIES = {
                collect(DISTINCT a.name) AS activities
     """,
     "events": """
-        MATCH (e:Event) WHERE e.id IS NOT NULL AND e.title IS NOT NULL
+        MATCH (e:Event)
+        WHERE e.id IS NOT NULL AND e.title IS NOT NULL AND e.date IS NOT NULL
+        WITH e, date(e.date) AS event_date, localdatetime({timezone: 'Europe/Madrid'}) AS now,
+             split(toString(e.startTime), ':') AS start_time,
+             split(toString(e.endTime), ':') AS end_time
+        WHERE event_date >= date(now) - duration({days: 1})
+        WITH e, event_date, now,
+             toIntegerOrNull(start_time[0]) * 60 + toIntegerOrNull(start_time[1]) AS start_minute,
+             toIntegerOrNull(end_time[0]) * 60 + toIntegerOrNull(end_time[1]) AS end_minute
+        // Si passa de mitjanit, el final és l'endemà. Sense hora final, fem servir l'inici.
+        WITH e, event_date, now,
+             coalesce(end_minute + CASE WHEN end_minute < start_minute THEN 1440 ELSE 0 END,
+                      start_minute, 1440) AS cutoff
+        WHERE localdatetime({date: event_date, time: localtime('00:00')})
+              + duration({minutes: cutoff}) > now
         OPTIONAL MATCH (e)-[:IN]->(z:Zone)
         OPTIONAL MATCH (e)-[:OF_TYPE]->(a:Activity)
         RETURN e.id AS id, e.title AS name, z.name AS zone, e.place AS place,
                toString(e.date) AS date, e.startTime AS start_time,
-               coalesce(toString(e.date) < toString(date()), false) AS past,
+               false AS past,
                collect(DISTINCT a.name) AS activities
     """,
 }
@@ -162,7 +176,7 @@ def search(
         ]
         if not all(scores):
             continue
-        ranked.append(((-proximity, -sum(scores), row.get("past", False), row.get("date") or "9999",
+        ranked.append(((-proximity, -sum(scores), row.get("date") or "9999",
                         words(row["name"]), row["id"]),
                        {**row, "proximity": label}))
 

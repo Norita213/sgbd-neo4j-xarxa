@@ -8,26 +8,39 @@ const backLinks = new Map([
   ['cerca', 'cerca.html'],
   ['comunitat', 'comunitats.html'],
   ['quedada', 'quedades.html'],
-  ['sollicituds', 'sollicituds.html'],
+  ['sollicituds', 'perfil-llista.html?tipus=connexions&vista=enviades'],
   ['perfil', 'perfil.html'],
+  ['perfil-connexions', 'perfil-llista.html?tipus=connexions'],
+  ['perfil-rebudes', 'perfil-llista.html?tipus=connexions&vista=rebudes'],
+  ['perfil-enviades', 'perfil-llista.html?tipus=connexions&vista=enviades'],
 ]);
 back.href = backLinks.get(source) || 'afins.html';
 if (source === 'cerca' && document.referrer.startsWith(new URL('cerca.html?', location.href).href)) {
   back.href = document.referrer;
 }
+const via = query.get('via');
+const origin = ['perfil', 'calendari'].includes(via) ? { from: via } : {};
+if (backLinks.get(source)?.startsWith('perfil-llista.html?tipus=connexions')) {
+  back.setAttribute('aria-label', 'Torna a Connexions');
+}
 if (source === 'comunitat' && query.get('community')) {
-  back.href = `detall-comunitats.html?${new URLSearchParams({ id: query.get('community'), tab: 'members' })}`;
+  back.href = `detall-comunitats.html?${new URLSearchParams({ id: query.get('community'), tab: 'members', ...origin })}`;
   back.setAttribute('aria-label', 'Torna als participants de la comunitat');
 }
 if (source === 'quedada' && query.get('event')) {
-  back.href = `quedada.html?${new URLSearchParams({ id: query.get('event'), assistents: '1' })}`;
+  const day = via === 'calendari' ? query.get('dia') : '';
+  back.href = `quedada.html?${new URLSearchParams({
+    id: query.get('event'), assistents: '1', ...origin, ...(day ? { dia: day } : {}),
+  })}`;
   back.setAttribute('aria-label', 'Torna a la quedada');
 }
 back.innerHTML = icon('back');
 const navSections = new Map([
-  ['perfil', 'perfil'], ['cerca', 'cerca'], ['comunitat', 'comunitats'], ['quedada', 'quedades'],
+  ['perfil', 'perfil'], ['perfil-connexions', 'perfil'],
+  ['sollicituds', 'perfil'], ['perfil-rebudes', 'perfil'], ['perfil-enviades', 'perfil'],
+  ['cerca', 'cerca'], ['comunitat', 'comunitats'], ['quedada', 'quedades'],
 ]);
-renderNav(navSections.get(source) || 'afins');
+renderNav(origin.from ? 'perfil' : navSections.get(source) || 'afins');
 
 async function loadPublicProfile() {
   const status = document.getElementById('status');

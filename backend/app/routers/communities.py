@@ -12,7 +12,7 @@ router = APIRouter(prefix="/communities", tags=["communities"])
 
 @router.get("")
 def search_communities(q: str | None = None, person_id: str | None = None):
-    """Pantalla 'Comunitats' / 'Descobreix'. `q` cerca per nom, activitat o zona."""
+    """Llista de comunitats, ordenada segons els interessos i la zona de la persona."""
     return run_query(
         """MATCH (c:Community)-[:ABOUT]->(a:Activity)
            OPTIONAL MATCH (c)-[:IN]->(z:Zone)
@@ -21,11 +21,20 @@ def search_communities(q: str | None = None, person_id: str | None = None):
               OR toLower(c.name) CONTAINS toLower($q)
               OR toLower(a.name) CONTAINS toLower($q)
               OR toLower(coalesce(z.name, '')) CONTAINS toLower($q)
+           OPTIONAL MATCH (viewer:Person {id:$viewer})
            OPTIONAL MATCH (c)<-[:MEMBER_OF]-(m:Person)
-           WITH c, a, z, count(m) AS members, collect(m.id) AS member_ids
+           WITH c, a, z, viewer, count(DISTINCT m) AS members,
+                count(DISTINCT CASE WHEN EXISTS { (viewer)-[:CONNECTED_WITH]-(m) }
+                                    THEN m END) AS connections
            RETURN c.id AS id, c.name AS name, a.name AS activity, z.name AS zone, members,
-                  coalesce($viewer IN member_ids, false) AS is_member
-           ORDER BY members DESC, name""",
+                  EXISTS { (viewer)-[:MEMBER_OF]->(c) } AS is_member,
+                  EXISTS { (viewer)-[:LIKES]->(a) } AS liked_activity,
+                  CASE WHEN EXISTS { (viewer)-[:LIVES_IN]->(z) } THEN 2
+                       WHEN EXISTS { (viewer)-[:LIVES_IN]->(:Zone)-[:NEAR]-(z) } THEN 1
+                       ELSE 0 END AS zone_rank,
+                  connections
+           ORDER BY liked_activity DESC, zone_rank DESC, connections DESC,
+                    members DESC, name, id""",
         q=q, viewer=person_id,
     )
 

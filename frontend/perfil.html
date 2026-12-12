@@ -6,12 +6,12 @@
 <title>Perfil · AFINIT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/afinit.css?v=nav-3">
+<link rel="stylesheet" href="css/afinit.css?v=perfil-3">
 <script src="js/theme.js"></script>
 </head>
 <body>
-<div class="app">
-  <main class="screen">
+<div class="app profile-app">
+  <main class="screen profile-screen">
     <div class="topbar">
       <h1 class="title title-lg">Perfil</h1>
       <div style="display: flex; align-items: center; gap: 8px">
@@ -28,33 +28,51 @@
       <div class="avatar profile-avatar" id="avatar"></div>
       <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0">
         <span class="profile-name" id="username">Carregant…</span>
-        <span style="font-size: 15px; font-weight: 500; color: var(--text)" id="name"></span>
-        <span class="muted" style="font-size: 14px" id="meta"></span>
+        <span class="profile-full-name" id="name"></span>
+        <span class="muted profile-meta" id="meta"></span>
       </div>
     </section>
 
-    <div class="stats">
-      <div class="stat"><span class="num" id="connections">–</span><span>Connexions</span></div>
-      <div class="stat"><span class="num" id="events">–</span><span>Quedades</span></div>
-      <div class="stat"><span class="num" id="communities">–</span><span>Comunitats</span></div>
-    </div>
+    <nav class="stats" aria-label="Llistes del teu perfil">
+      <a class="stat" href="perfil-llista.html?tipus=connexions"><span class="stat-icon" id="connections-icon"></span><span class="num" id="connections">–</span><span>Connexions</span><span id="pending-requests" class="pending-requests" hidden></span></a>
+      <a class="stat" href="perfil-llista.html?tipus=quedades"><span class="stat-icon" id="events-icon"></span><span class="num" id="events">–</span><span>Quedades</span></a>
+      <a class="stat" href="perfil-llista.html?tipus=comunitats"><span class="stat-icon" id="communities-icon"></span><span class="num" id="communities">–</span><span>Comunitats</span></a>
+    </nav>
 
-    <section class="panel-plain connection-panel" aria-labelledby="profile-connections-heading">
-      <h2 class="section-title" id="profile-connections-heading">Les meves connexions</h2>
-      <div class="connection-list" id="profile-connections" aria-live="polite">Carregant…</div>
+    <section id="calendari" class="profile-calendar" aria-labelledby="calendar-title">
+      <div class="profile-calendar-heading">
+        <h2 class="section-title" id="calendar-title">El meu calendari</h2>
+        <span id="calendar-icon" class="stat-icon"></span>
+      </div>
+      <div class="month-bar">
+        <button class="icon-btn" type="button" id="calendar-prev" aria-label="Mes anterior"></button>
+        <span class="month" id="calendar-month" aria-live="polite"></span>
+        <button class="icon-btn" type="button" id="calendar-next" aria-label="Mes següent"></button>
+      </div>
+      <div class="cal-grid" id="calendar-weekdays"></div>
+      <div class="cal-grid" id="calendar-grid" role="group" aria-label="Dies del mes"></div>
+      <div id="calendar-error" class="error hidden" role="alert"></div>
+
+      <section class="profile-calendar-agenda" aria-labelledby="calendar-agenda-title">
+        <div class="profile-calendar-heading">
+          <h3 class="section-title" id="calendar-agenda-title">Pròximes quedades</h3>
+          <button class="btn btn-small btn-secondary" type="button" id="calendar-upcoming" hidden>Veure pròximes</button>
+        </div>
+        <div id="calendar-agenda" aria-live="polite">Carregant les quedades…</div>
+      </section>
     </section>
 
     </div>
 
     <div class="layout-aside">
-    <section class="panel-plain" style="display: flex; flex-direction: column; gap: 10px">
+    <section class="panel-plain profile-side-card">
       <h2 class="section-title" style="margin: 0">El que t’agrada</h2>
       <div class="event-tags" id="activities"></div>
     </section>
 
-    <section class="panel-plain connection-panel" id="horari" aria-labelledby="horari-heading">
+    <section class="panel-plain connection-panel profile-side-card" id="horari" aria-labelledby="horari-heading">
       <h2 class="section-title" id="horari-heading">Horari setmanal</h2>
-      <p class="muted schedule-explanation">Les hores lliures que has indicat per trobar persones i quedades que encaixin amb el teu horari.</p>
+      <p class="muted schedule-explanation">La teva disponibilitat habitual.</p>
       <p class="muted schedule-explanation" id="availability-empty" hidden>Encara no has indicat cap franja disponible.</p>
       <details class="weekly-availability" id="availability-details" hidden>
         <summary id="availability-summary">Mostra les hores lliures</summary>
@@ -62,20 +80,23 @@
       </details>
     </section>
 
-    <button class="btn btn-secondary btn-block" type="button" id="logout" style="margin-top: auto"></button>
+    <button class="btn btn-secondary btn-block" type="button" id="logout"></button>
     </div>
     </div>
   </main>
 </div>
 
-<script src="js/afinit.js?v=nav-3"></script>
+<script src="js/afinit.js?v=perfil-2"></script>
 <script type="module">
-  import { connectionIdentity } from './js/targetes-connexio.js';
   import { groupWeeklySlots, weeklyScheduleList } from './js/horari.js';
+
+  import { mountProfileCalendar } from './js/perfil-calendari.js?v=perfil-2';
 
   const user = requireUser();
   renderNav('perfil');
   const $ = (id) => document.getElementById(id);
+  const personPath = `/persons/${encodeURIComponent(user.id)}`;
+  mountProfileCalendar(personPath);
 
   function paintThemeButton() {
     const dark = getTheme() === 'dark';
@@ -92,21 +113,26 @@
   $('logout').innerHTML = `${icon('logout', 20)}Tancar la sessió`;
   $('logout').addEventListener('click', logout);
 
-  (async () => {
-    const list = $('profile-connections');
-    try {
-      const connections = await api(`/persons/${encodeURIComponent(user.id)}/connections`);
-      list.innerHTML = connections.length
-        ? connections.map(person => `<article class="event-card">${connectionIdentity(person, 'perfil')}</article>`).join('')
-        : '<div class="empty">Encara no tens cap connexió.</div>';
-    } catch (err) {
-      list.innerHTML = `<div class="error">${esc(err.message)}</div>`;
-    }
-  })();
+  $('connections-icon').innerHTML = icon('users', 18);
+  $('events-icon').innerHTML = icon('flag', 18);
+  $('communities-icon').innerHTML = icon('share', 18);
 
-  (async () => {
+  async function loadPendingRequests() {
+    const badge = $('pending-requests');
     try {
-      const p = await api(`/persons/${encodeURIComponent(user.id)}`);
+      const { received } = await api(`${personPath}/connection-requests`);
+      const count = received.length;
+      badge.textContent = count === 1 ? '1 sol·licitud pendent' : `${count} sol·licituds pendents`;
+      badge.hidden = count === 0;
+    } catch {
+      badge.hidden = true;
+    }
+  }
+
+  async function loadProfile() {
+    $('error').classList.add('hidden');
+    try {
+      const p = await api(personPath);
       const fullName = [p.name, p.surname].filter(Boolean).join(' ');
       $('avatar').textContent = initials(p.name);
       $('avatar').classList.add(avatarClass(p.name));
@@ -133,7 +159,15 @@
       $('error').textContent = err.message;
       $('error').classList.remove('hidden');
     }
-  })();
+  }
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      loadProfile();
+      loadPendingRequests();
+    }
+  });
+  loadProfile();
+  loadPendingRequests();
 </script>
 </body>
 </html>

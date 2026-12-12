@@ -44,15 +44,28 @@
   </main>
 </div>
 
-<script src="js/afinit.js?v=nav-3"></script>
+<script src="js/afinit.js?v=perfil-2"></script>
 <script type="module">
   import { publicProfileHref } from './js/targetes-connexio.js?v=nav-3';
 
   const user = requireUser();
   const eventParams = new URLSearchParams(location.search);
   const eventId = eventParams.get('id');
-  renderNav('quedades');
-  document.getElementById('back').innerHTML = icon('back');
+  const origin = eventParams.get('from');
+  const day = eventParams.get('dia');
+  const fromCalendar = origin === 'calendari';
+  const fromProfile = origin === 'perfil' || fromCalendar;
+  renderNav(fromProfile ? 'perfil' : 'quedades');
+  const back = document.getElementById('back');
+  back.innerHTML = icon('back');
+  if (fromCalendar) {
+    const query = day ? '?' + new URLSearchParams({ dia: day }) : '';
+    back.href = `perfil.html${query}#calendari`;
+    back.setAttribute('aria-label', 'Torna al teu calendari');
+  } else if (fromProfile) {
+    back.href = 'perfil-llista.html?tipus=quedades';
+    back.setAttribute('aria-label', 'Torna a les teves quedades');
+  }
 
   const els = {
     activity: document.getElementById('activity'),
@@ -86,7 +99,10 @@
       <span class="avatar ${avatarClass(person.name)}" aria-hidden="true">${esc(initials(person.name))}</span>
       <span>${person.id === user.id ? 'Tu' : esc(person.name)}</span>`;
     if (!person.id) return `<span class="person-pill">${identity}</span>`;
-    const href = publicProfileHref(person.id, 'quedada', { event: eventId });
+    const context = {
+      event: eventId, ...(fromProfile ? { via: origin } : {}), ...(fromCalendar && day ? { dia: day } : {}),
+    };
+    const href = publicProfileHref(person.id, 'quedada', context);
     return `<a class="person-pill person-profile-link" href="${esc(href)}">${identity}</a>`;
   }
 

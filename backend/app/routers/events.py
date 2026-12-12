@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from db import run_query
 
-from ..queries import EVENT_TAIL
+from ..queries import ATTEND_EVENT, EVENT_TAIL, UNATTEND_EVENT
 from ..schemas import DAYS, EventIn
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -117,15 +117,7 @@ def event_detail(event_id: str, person_id: str | None = None):
 @router.post("/{event_id}/attend/{person_id}")
 def attend(event_id: str, person_id: str):
     """Botó 'M'hi apunto'. Respecta les places (capacity)."""
-    rows = run_query(
-        """MATCH (p:Person {id:$pid}), (e:Event {id:$eid})
-           OPTIONAL MATCH (e)<-[:ATTENDS]-(x:Person)
-           WITH p, e, count(x) AS n
-           WHERE EXISTS { (p)-[:ATTENDS]->(e) } OR e.capacity IS NULL OR n < e.capacity
-           MERGE (p)-[:ATTENDS]->(e)
-           RETURN e.id AS event_id""",
-        pid=person_id, eid=event_id,
-    )
+    rows = run_query(ATTEND_EVENT, pid=person_id, eid=event_id)
     if not rows:
         raise HTTPException(409, "La quedada està plena o la persona/quedada no existeix")
     return {"attending": True}
@@ -133,8 +125,5 @@ def attend(event_id: str, person_id: str):
 
 @router.delete("/{event_id}/attend/{person_id}")
 def unattend(event_id: str, person_id: str):
-    run_query(
-        "MATCH (:Person {id:$pid})-[r:ATTENDS]->(:Event {id:$eid}) DELETE r",
-        pid=person_id, eid=event_id,
-    )
+    run_query(UNATTEND_EVENT, pid=person_id, eid=event_id)
     return {"attending": False}
