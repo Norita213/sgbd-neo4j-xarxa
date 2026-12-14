@@ -2,9 +2,16 @@ from fastapi import APIRouter, HTTPException, params
 
 from db import run_query
 
-from ..schemas import DAYS, AvailabilityIn, PersonUpdate
+from ..schemas import DAYS, AvailabilityIn, PersonUpdate, calculate_age, parse_birth_date
 
 router = APIRouter(prefix="/persons", tags=["persons"])
+
+
+def attach_person_age(person: dict) -> dict:
+    birth_date = parse_birth_date(person.get("birth_date"))
+    person["birth_date"] = birth_date.isoformat() if birth_date else None
+    person["age"] = calculate_age(birth_date)
+    return person
 
 
 def require_person(person_id: str) -> None:
@@ -30,13 +37,14 @@ def set_activities_for(person_id: str, names: list[str]) -> int:
 
 @router.get("")
 def list_persons():
-    return run_query(
+    rows = run_query(
         """MATCH (p:Person)
            OPTIONAL MATCH (p)-[:LIVES_IN]->(z:Zone)
            RETURN p.id AS id, p.name AS name, p.surname AS surname,
-                  p.username AS username, p.age AS age, z.name AS zone
+                  p.username AS username, p.birthDate AS birth_date, z.name AS zone
            ORDER BY name"""
     )
+    return [attach_person_age(row) for row in rows]
 
 
 @router.get("/{person_id}")
@@ -53,7 +61,7 @@ def get_profile(person_id: str):
            WITH p, z, activities, connections, count(DISTINCT e) AS events
            OPTIONAL MATCH (p)-[:MEMBER_OF]->(cm:Community)
            RETURN p.id AS id, p.name AS name, p.surname AS surname,
-                  p.username AS username, p.email AS email, p.age AS age, z.name AS zone,
+                  p.username AS username, p.email AS email, p.birthDate AS birth_date, z.name AS zone,
                   activities, connections, events,
                   collect(DISTINCT cm.name) AS communities""",
         id=person_id,
@@ -61,6 +69,7 @@ def get_profile(person_id: str):
     if not rows:
         raise HTTPException(404, "Persona no trobada")
     profile = rows[0]
+    profile = attach_person_age(profile)
     profile["communities_count"] = len(profile["communities"])
     profile["available_slots"] = run_query(
         """MATCH (:Person {id:$id})-[:AVAILABLE_AT]->(s:Slot)
@@ -77,13 +86,13 @@ def get_public_profile(person_id: str):
            OPTIONAL MATCH (p)-[:LIVES_IN]->(z:Zone)
            OPTIONAL MATCH (p)-[:LIKES]->(a:Activity)
            RETURN p.id AS id, p.name AS name, p.surname AS surname,
-                  p.username AS username, p.age AS age, z.name AS zone,
+                  p.username AS username, p.birthDate AS birth_date, z.name AS zone,
                   collect(DISTINCT a.name) AS activities""",
         id=person_id,
     )
     if not rows:
         raise HTTPException(404, "Persona no trobada")
-    return rows[0]
+    return attach_person_age(rows[0])
 
 
 @router.put("/{person_id}")
@@ -129,6 +138,7 @@ def update_profile(person_id: str, body: PersonUpdate):
 
     name = body.name.strip() if body.name is not None else None
     surname = body.surname.strip() if body.surname is not None else None
+    birth_date_str = body.birth_date.isoformat() if body.birth_date is not None else None
 
     run_query(
         """MATCH (p:Person {id:$id})
@@ -137,14 +147,14 @@ def update_profile(person_id: str, body: PersonUpdate):
                p.username = coalesce($username, p.username),
                p.email = coalesce($email, p.email),
                p.passwordHash = coalesce($password_hash, p.passwordHash),
-               p.age = coalesce($age, p.age)""",
+               p.birthDate = coalesce(date($birth_date), p.birthDate)""",
         id=person_id,
         name=name,
         surname=surname,
         username=username,
         email=email,
         password_hash=password_hash,
-        age=body.age,
+        birth_date=birth_date_str,
     )
     if body.zone is not None:
         run_query(
@@ -203,13 +213,14 @@ WITH a, b
 @router.get("/{person_id}/connections")
 def list_connections(person_id: str):
     require_person(person_id)
-    return run_query(
+    rows = run_query(
         """MATCH (:Person {id:$id})-[:CONNECTED_WITH]-(c:Person)
            OPTIONAL MATCH (c)-[:LIVES_IN]->(z:Zone)
-           RETURN DISTINCT c.id AS id, c.name AS name, c.age AS age, z.name AS zone
+           RETURN DISTINCT c.id AS id, c.name AS name, c.birthDate AS birth_date, z.name AS zone
            ORDER BY name""",
         id=person_id,
     )
+    return [attach_person_age(row) for row in rows]
 
 
 @router.post("/{person_id}/connections/{other_id}", status_code=201)

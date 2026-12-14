@@ -9,7 +9,7 @@ quedades surten de recórrer aquestes relacions, no de creuar taules.
 
 | Etiqueta    | Propietats                                                          | Clau única        | Notes |
 |-------------|---------------------------------------------------------------------|-------------------|-------|
-| `Person`    | `id`, `name`, `age`, `email`, `passwordHash`, `createdAt`           | `id`, `email`     | Usuari de l'app. `id` és un UUID generat pel backend. |
+| `Person`    | `id`, `name`, `birthDate`, `email`, `passwordHash`, `createdAt`     | `id`, `email`     | Usuari de l'app. `id` és un UUID generat pel backend. L'edat es calcula a partir de `birthDate`. |
 | `Activity`  | `name`                                                              | `name`            | Catàleg fix: Córrer, Escalada, Jocs de taula, Ciclisme, Pàdel, Senderisme, Ioga, Fotografia, Natació, Futbol. |
 | `Zone`      | `name`                                                              | `name`            | Catàleg fix: Girona i 9 municipis del voltant. |
 | `Slot`      | `id`, `day`, `hour`                                                 | `id`              | Franja d'una hora. `day` ∈ Dl, Dm, Dc, Dj, Dv, Ds, Dg; `hour` = hora d'inici (8..21); `id` = `"Dl-19"`. 98 nodes fixos. |

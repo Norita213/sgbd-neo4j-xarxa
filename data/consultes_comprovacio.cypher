@@ -59,7 +59,15 @@ RETURN 'Activitat fora del catàleg: ' + a.name AS problema, 1 AS total;
 //    Joana, [Córrer], Salt, 85 franges comunes.
 // ---------------------------------------------------------------------
 MATCH (p:Person {email: $email})-[:LIKES]->(a:Activity)<-[:LIKES]-(o:Person)
-WHERE o <> p AND abs(p.age - o.age) <= 5
+WHERE o <> p
+  AND abs((date().year - p.birthDate.year
+           - CASE WHEN date().month < p.birthDate.month
+                       OR (date().month = p.birthDate.month AND date().day < p.birthDate.day)
+                  THEN 1 ELSE 0 END)
+          - (date().year - o.birthDate.year
+           - CASE WHEN date().month < o.birthDate.month
+                       OR (date().month = o.birthDate.month AND date().day < o.birthDate.day)
+                  THEN 1 ELSE 0 END)) <= 5
 MATCH (p)-[:LIVES_IN]->(zp:Zone), (o)-[:LIVES_IN]->(zo:Zone)
 WHERE zp = zo OR EXISTS { (zp)-[:NEAR]-(zo) }
 WITH p, o, zo, collect(DISTINCT a.name) AS activitats

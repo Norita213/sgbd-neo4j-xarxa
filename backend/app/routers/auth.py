@@ -7,8 +7,8 @@ from fastapi import APIRouter, HTTPException
 
 from db import run_query
 
-from ..schemas import LoginIn, RegisterIn
-from .persons import set_activities_for
+from ..schemas import LoginIn, RegisterIn, RegistrationAvailabilityIn
+from .persons import attach_person_age, set_activities_for
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -39,6 +39,29 @@ def normalize_username(raw: str) -> str:
     return username
 
 
+@router.post("/check-registration")
+def check_registration(body: RegistrationAvailabilityIn):
+    """Comprova les dades uniques abans de passar al segon pas del registre."""
+    conflicts = []
+
+    if run_query(
+        "MATCH (p:Person {username:$username}) RETURN p.id AS id",
+        username=body.username,
+    ):
+        conflicts.append("Aquest nom d'usuari ja està en ús")
+
+    if run_query(
+        "MATCH (p:Person {email:$email}) RETURN p.id AS id",
+        email=body.email,
+    ):
+        conflicts.append("Ja existeix un compte amb aquest correu")
+
+    if conflicts:
+        raise HTTPException(409, " ".join(conflicts))
+
+    return {"available": True}
+
+
 @router.post("/register", status_code=201)
 def register(body: RegisterIn):
     """Crea el perfil (pas 1 del registre). Després el frontend crida
@@ -52,8 +75,8 @@ def register(body: RegisterIn):
     if run_query("MATCH (p:Person {username:$username}) RETURN p.id AS id", username=username):
         raise HTTPException(409, "Aquest nom d'usuari ja està en ús")
 
-    email = body.email.strip().lower() if body.email and body.email.strip() else None
-    if email and run_query("MATCH (p:Person {email:$email}) RETURN p.id AS id", email=email):
+    email = body.email.strip().lower()
+    if run_query("MATCH (p:Person {email:$email}) RETURN p.id AS id", email=email):
         raise HTTPException(409, "Ja existeix un compte amb aquest correu")
 
     rows = run_query(
@@ -64,25 +87,25 @@ def register(body: RegisterIn):
                surname: $surname,
                username: $username,
                passwordHash: $password_hash,
-               age: $age,
+               birthDate: date($birth_date),
                email: $email,
                createdAt: datetime()
            })-[:LIVES_IN]->(z)
            RETURN p.id AS id, p.name AS name, p.surname AS surname,
-                  p.username AS username, p.age AS age, z.name AS zone""",
+                  p.username AS username, p.birthDate AS birth_date, z.name AS zone""",
         id=str(uuid.uuid4()),
         name=name,
         surname=surname,
         username=username,
         password_hash=hash_password(body.password),
-        age=body.age,
+        birth_date=body.birth_date.isoformat(),
         email=email,
         zone=body.zone,
     )
     if not rows:
         raise HTTPException(422, f"La zona '{body.zone}' no existeix")
 
-    person = rows[0]
+    person = attach_person_age(rows[0])
     if body.activities:
         set_activities_for(person["id"], body.activities)
     person["activities"] = body.activities
@@ -98,11 +121,11 @@ def login(body: LoginIn):
            WHERE p.username = $identifier OR p.email = $identifier
            OPTIONAL MATCH (p)-[:LIVES_IN]->(z:Zone)
            RETURN p.id AS id, p.name AS name, p.surname AS surname,
-                  p.username AS username, p.email AS email, p.age AS age, z.name AS zone,
+                  p.username AS username, p.email AS email, p.birthDate AS birth_date, z.name AS zone,
                   p.passwordHash AS password_hash""",
         identifier=identifier,
     )
     if not rows or not verify_password(body.password, rows[0].pop("password_hash", None)):
         raise HTTPException(401, "Usuari, correu o contrasenya incorrectes")
 
-    return rows[0]
+    return attach_person_age(rows[0])

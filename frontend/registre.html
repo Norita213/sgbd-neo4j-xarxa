@@ -116,8 +116,8 @@
           <select id="zone" class="input" required></select>
         </div>
         <div class="field">
-          <label for="age">Edat</label>
-          <input id="age" class="input" type="number" min="16" max="99" placeholder="24">
+          <label for="birth-date">Data de naixement</label>
+          <input id="birth-date" class="input" type="date" required>
         </div>
       </div>
 
@@ -281,6 +281,12 @@
 
   async function loadCatalogs() {
     try {
+      const maxBirth = new Date();
+      maxBirth.setFullYear(maxBirth.getFullYear() - 16);
+      $('birth-date').max = maxBirth.toISOString().split('T')[0];
+      const minBirth = new Date();
+      minBirth.setFullYear(minBirth.getFullYear() - 120);
+      $('birth-date').min = minBirth.toISOString().split('T')[0];
       const [zones, activities] = await Promise.all([api('/zones'), api('/activities')]);
       $('zone').innerHTML = zones.map(z => `<option value="${esc(z.name)}">${esc(z.name)}</option>`).join('');
       $('activities').innerHTML = activities.map(a =>
@@ -304,20 +310,42 @@
     }
   });
 
-  $('step-1').addEventListener('submit', (e) => {
+  $('step-1').addEventListener('submit', async (e) => {
     e.preventDefault();
     clearError();
     const name = $('name').value.trim();
     const surname = $('surname').value.trim();
     const username = $('username').value.trim();
+    const email = $('email').value.trim().toLowerCase();
     const password = $('password').value;
+    const birthDate = $('birth-date').value;
 
     if (!name) { showError('Escriu el teu nom.'); $('name').focus(); return; }
     if (!surname) { showError('Escriu els teus cognoms.'); $('surname').focus(); return; }
     if (!username || /\s/.test(username)) { showError('Escriu un nom d’usuari vàlid (sense espais).'); $('username').focus(); return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('Escriu un correu electrònic vàlid.'); $('email').focus(); return; }
     if (password.length < 4) { showError('La contrasenya ha de tenir almenys 4 caràcters.'); $('password').focus(); return; }
     if (!selectedActivities.size) { showError('Tria almenys una activitat que t’agradi.'); return; }
-    setStep(2);
+    if (!birthDate) { showError('Indica la teva data de naixement.'); $('birth-date').focus(); return; }
+    if (birthDate > $('birth-date').max) { showError('Has de tenir almenys 16 anys.'); $('birth-date').focus(); return; }
+    if (birthDate < $('birth-date').min) { showError('Data de naixement no vàlida.'); $('birth-date').focus(); return; }
+
+    const continueBtn = $('step-1').querySelector('[type="submit"]');
+    continueBtn.disabled = true;
+    try {
+      await api('/auth/check-registration', {
+        method: 'POST',
+        body: {
+          username: username.toLowerCase(),
+          email,
+        },
+      });
+      setStep(2);
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      continueBtn.disabled = false;
+    }
   });
 
   $('step-2').addEventListener('submit', async (e) => {
@@ -329,14 +357,14 @@
       return;
     }
 
-    const ageVal = $('age').value.trim();
     const registerBody = {
       name: $('name').value.trim(),
       surname: $('surname').value.trim(),
       username: $('username').value.trim().toLowerCase(),
+      email: $('email').value.trim().toLowerCase(),
       password: $('password').value,
       zone: $('zone').value,
-      age: ageVal ? parseInt(ageVal, 10) : null,
+      birth_date: $('birth-date').value,
       activities: Array.from(selectedActivities),
     };
 
@@ -353,6 +381,7 @@
         name: created.name,
         surname: created.surname,
         username: created.username,
+        email: registerBody.email,
       });
       location.href = 'quedades.html';
     } catch (err) {

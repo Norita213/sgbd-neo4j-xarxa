@@ -13,7 +13,15 @@ router = APIRouter(prefix="/persons", tags=["recommendations"])
 PEOPLE_QUERY = """
 MATCH (p:Person {id:$id})-[:LIKES]->(a:Activity)<-[:LIKES]-(o:Person)
 WHERE o <> p
-  AND (p.age IS NULL OR o.age IS NULL OR abs(p.age - o.age) <= $max_age_diff)
+  AND (p.birthDate IS NULL OR o.birthDate IS NULL
+       OR abs((date().year - p.birthDate.year
+               - CASE WHEN date().month < p.birthDate.month
+                             OR (date().month = p.birthDate.month AND date().day < p.birthDate.day)
+                      THEN 1 ELSE 0 END)
+              - (date().year - o.birthDate.year
+               - CASE WHEN date().month < o.birthDate.month
+                             OR (date().month = o.birthDate.month AND date().day < o.birthDate.day)
+                      THEN 1 ELSE 0 END)) <= $max_age_diff)
   AND ($include_connected OR NOT (p)-[:CONNECTED_WITH]-(o))
   AND ($activity IS NULL
        OR (EXISTS { (p)-[:LIKES]->(:Activity {name: $activity}) }
@@ -21,7 +29,14 @@ WHERE o <> p
 MATCH (p)-[:LIVES_IN]->(zp:Zone)-[:NEAR*0..1]-(zo:Zone)<-[:LIVES_IN]-(o)
 MATCH (p)-[:AVAILABLE_AT]->(s:Slot)<-[:AVAILABLE_AT]-(o)
 WITH p, o, zo, zp, collect(DISTINCT a.name) AS activities, collect(DISTINCT s) AS slots
-RETURN o.id AS id, o.name AS name, o.age AS age, zo.name AS zone,
+WITH p, o, zo, zp, activities, slots,
+     CASE WHEN o.birthDate IS NULL THEN null ELSE
+       date().year - o.birthDate.year
+       - CASE WHEN date().month < o.birthDate.month
+                     OR (date().month = o.birthDate.month AND date().day < o.birthDate.day)
+              THEN 1 ELSE 0 END
+     END AS age
+RETURN o.id AS id, o.name AS name, age, zo.name AS zone,
        zo <> zp AS nearby_zone, EXISTS { (p)-[:CONNECTED_WITH]-(o) } AS connected, activities,
        CASE WHEN EXISTS { (o)-[:CONNECTION_REQUEST]->(p) } THEN 'received'
             WHEN EXISTS { (p)-[:CONNECTION_REQUEST]->(o) } THEN 'sent' END AS connection_request,

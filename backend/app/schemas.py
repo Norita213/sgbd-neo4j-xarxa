@@ -20,6 +20,30 @@ class NearIn(BaseModel):
     zone_a: str
     zone_b: str
 
+def parse_birth_date(raw) -> dt.date | None:
+    if not raw:
+        return None
+    if isinstance(raw, dt.date) and not isinstance(raw, dt.datetime):
+        return raw
+    if isinstance(raw, str):
+        return dt.date.fromisoformat(raw[:10])
+    return dt.date(raw.year, raw.month, raw.day)
+
+def calculate_age(birth_date: dt.date | None) -> int | None:
+    if not birth_date:
+        return None
+    today = dt.date.today()
+    return today.year - birth_date.year - (
+        (today.month, today.day) < (birth_date.month, birth_date.day)
+    )
+
+def _check_minimum_age(v: dt.date) -> dt.date:
+    age = calculate_age(v)
+    if (age is not None) and (age < 16):
+        raise ValueError("Cal tenir almenys 16 anys")
+    if (age > 120):
+        raise ValueError("Data de naixement no vàlida")
+    return v
 
 # ---------- Autenticació ----------
 class RegisterIn(BaseModel):
@@ -27,9 +51,9 @@ class RegisterIn(BaseModel):
     surname: str
     username: str
     password: str = Field(min_length=4)
-    age: int | None = Field(default=None, ge=0, le=120)
+    birth_date: dt.date
     zone: str
-    email: str | None = None
+    email: str
     activities: list[str] = []
 
     @field_validator("name")
@@ -58,11 +82,35 @@ class RegisterIn(BaseModel):
 
     @field_validator("email")
     @classmethod
-    def valid_email(cls, v: str | None) -> str | None:
-        if v is None or not v.strip():
-            return None
+    def valid_email(cls, v: str) -> str:
         clean = v.strip().lower()
-        if "@" not in clean or "." not in clean.split("@")[-1]:
+        if not clean or "@" not in clean or "." not in clean.split("@")[-1]:
+            raise ValueError("Correu electrònic no vàlid")
+        return clean
+
+    @field_validator("birth_date")
+    @classmethod
+    def valid_birth_date(cls, v: dt.date) -> dt.date:
+        return _check_minimum_age(v)
+
+
+class RegistrationAvailabilityIn(BaseModel):
+    username: str
+    email: str
+
+    @field_validator("username")
+    @classmethod
+    def valid_username(cls, v: str) -> str:
+        clean = v.strip().lower()
+        if not clean or " " in clean:
+            raise ValueError("El nom d'usuari no pot estar buit ni tenir espais")
+        return clean
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, v: str) -> str:
+        clean = v.strip().lower()
+        if not clean or "@" not in clean or "." not in clean.split("@")[-1]:
             raise ValueError("Correu electrònic no vàlid")
         return clean
 
@@ -87,7 +135,7 @@ class PersonUpdate(BaseModel):
     username: str | None = None
     current_password: str | None = None
     password: str | None = Field(default=None, min_length=4)
-    age: int | None = Field(default=None, ge=0, le=120)
+    birth_date: dt.date | None = None
     zone: str | None = None
     email: str | None = None
     activities: list[str] | None = None
@@ -139,6 +187,13 @@ class PersonUpdate(BaseModel):
         if self.current_password and not self.password:
             raise ValueError("Cal indicar la nova contrasenya per canviar-la")
         return self
+
+    @field_validator("birth_date")
+    @classmethod
+    def valid_birth_date(cls, v: dt.date | None) -> dt.date | None:
+        if v is None:
+            return None
+        return _check_minimum_age(v)
 
 
 class SlotRange(BaseModel):
