@@ -77,13 +77,16 @@ def community_detail(community_id: str, person_id: str | None = None):
 
 @router.get("/{community_id}/members")
 def community_members(community_id: str):
-    return run_query(
+    from .persons import attach_person_age
+
+    rows = run_query(
         """MATCH (p:Person)-[:MEMBER_OF]->(:Community {id:$id})
            OPTIONAL MATCH (p)-[:LIVES_IN]->(z:Zone)
-           RETURN p.id AS id, p.name AS name, p.age AS age, z.name AS zone
+           RETURN p.id AS id, p.name AS name, p.birthDate AS birth_date, z.name AS zone
            ORDER BY name""",
         id=community_id,
     )
+    return [attach_person_age(row) for row in rows]
 
 
 @router.get("/{community_id}/events")

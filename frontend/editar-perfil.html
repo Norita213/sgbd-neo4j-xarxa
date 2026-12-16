@@ -113,9 +113,9 @@
         <select id="zone" class="input" required></select>
       </div>
       <div class="field">
-        <label for="age">Edat</label>
-        <input id="age" class="input" type="number" min="16" max="99">
-      </div>
+       <label for="birth-date">Data de naixement</label>
+       <input id="birth-date" class="input" type="date" required>
+     </div>
     </div>
 
     <div class="field">
@@ -266,11 +266,18 @@
         api('/activities'),
       ]);
 
+      const maxBirth = new Date();
+      maxBirth.setFullYear(maxBirth.getFullYear() - 16);
+      $('birth-date').max = maxBirth.toISOString().split('T')[0];
+      const minBirth = new Date();
+      minBirth.setFullYear(minBirth.getFullYear() - 120);
+      $('birth-date').min = minBirth.toISOString().split('T')[0];
+
       $('name').value = profile.name || '';
       $('surname').value = profile.surname || '';
       $('email').value = profile.email || '';
       $('username').value = profile.username || '';
-      $('age').value = profile.age ?? '';
+      $('birth-date').value = profile.birth_date || '';
       $('zone').innerHTML = zones.map(z => `<option value="${esc(z.name)}">${esc(z.name)}</option>`).join('');
       if (profile.zone) $('zone').value = profile.zone;
 
@@ -296,7 +303,7 @@
     const surname = $('surname').value.trim();
     const username = $('username').value.trim();
     const email = $('email').value.trim().toLowerCase();
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         showError('Escriu un correu electrònic vàlid.');
         $('email').focus();
         return;
@@ -304,6 +311,7 @@
     const currentPassword = $('current-password').value;
     const password = $('password').value;
     const slots = getMergedRanges();
+    const birthDate = $('birth-date').value;
 
     if (!name) {showError('El nom no pot quedar buit.'); $('name').focus(); return; }
     if (!surname) { showError('Els cognoms no poden quedar buits.'); $('surname').focus(); return; }
@@ -313,8 +321,9 @@
     if (password && password.length < 4) { showError('La nova contrasenya ha de tenir almenys 4 caràcters.'); $('password').focus(); return; }
     if (!selectedActivities.size) { showError('Tria almenys una activitat.'); return; }
     if (!slots.length) { showError('Afegeix almenys una franja disponible.'); return; }
-
-    const ageVal = $('age').value.trim();
+    if (!birthDate) { showError('Indica la teva data de naixement.'); $('birth-date').focus(); return; }
+    if (birthDate > $('birth-date').max) { showError('Has de tenir almenys 16 anys.'); $('birth-date').focus(); return; }
+    if (birthDate < $('birth-date').min) { showError('Data de naixement no vàlida.'); $('birth-date').focus(); return; }
     const btn = $('save-btn');
     btn.disabled = true;
 
@@ -328,7 +337,7 @@
           email,
           current_password: currentPassword || null,
           password: password || null,
-          age: ageVal ? parseInt(ageVal, 10) : null,
+          birth_date: birthDate,
           zone: $('zone').value,
           activities: Array.from(selectedActivities),
         },
@@ -342,6 +351,8 @@
         name: updated.name,
         surname: updated.surname,
         username: updated.username,
+        email: updated.email,
+        birth_date: updated.birth_date,
       });
       location.href = 'perfil.html';
     } catch (err) {

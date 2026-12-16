@@ -101,6 +101,11 @@ def uid(*parts) -> str:
     return str(uuid.uuid5(NS, "|".join(map(str, parts))))
 
 
+def birth_date_for_age(age: int) -> str:
+    today = date.today()
+    return date(today.year - age, 6, 15).isoformat()
+
+
 def build():
     rng = random.Random(SEED)
     near = {z: {z} for z in ZONES}
@@ -114,7 +119,7 @@ def build():
         email = f"{name.lower()}@example.com"
         blocked = {(d, h) for d in range(7) for h in HOURS if PROFILES["estudiant"](d, h)}
         persons.append({
-            "id": uid("person", email), "name": name, "email": email, "age": age,
+            "id": uid("person", email), "name": name, "email": email, "birth_date": birth_date_for_age(age),
             "zone": zone, "activities": activities,
             "available": [f"{DAYS[d]}-{h}" for d in range(7) for h in HOURS if (d, h) not in blocked],
         })
@@ -126,7 +131,7 @@ def build():
         blocked |= {(rng.randrange(7), rng.choice(list(HOURS))) for _ in range(rng.randint(0, 4))}
         persons.append({
             "id": uid("person", email), "name": name, "email": email,
-            "age": rng.randint(18, 40),
+            "birth_date": birth_date_for_age(rng.randint(18, 40)),
             "zone": rng.choices(ZONES, ZONE_WEIGHTS)[0],
             "activities": rng.sample(ACTIVITIES, rng.randint(1, 3)),
             "available": [f"{DAYS[d]}-{h}" for d in range(7) for h in HOURS if (d, h) not in blocked],
@@ -188,7 +193,7 @@ QUERIES = {
     "persones": """
         UNWIND $rows AS r
         MERGE (p:Person {email: r.email})
-        ON CREATE SET p.id = r.id, p.name = r.name, p.age = r.age, p.createdAt = datetime()
+        ON CREATE SET p.id = r.id, p.name = r.name, p.birthDate = date(r.birth_date), p.createdAt = datetime()
         WITH p, r WHERE p.id = r.id            // no toquem persones que ja existien
         MATCH (z:Zone {name: r.zone})
         MERGE (p)-[:LIVES_IN]->(z)
